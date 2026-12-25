@@ -8,6 +8,11 @@ export interface CardLayoutParams {
   measureText: (text: string, fontSizePx: number) => number;
 }
 
+export interface RenderedLine {
+  text: string;
+  yOffset: number;
+}
+
 export interface ComputedCardLayout {
   width: number;
   height: number;
@@ -21,7 +26,9 @@ export interface ComputedCardLayout {
   headerToLyricsGap: number;
   lyricsFontSize: number;
   lineHeight: number;
+  paragraphGap: number;
   wrappedLines: string[];
+  renderedLines: RenderedLine[];
   contentStartY: number;
   lyricsStartY: number;
   footerFontSize: number;
@@ -177,15 +184,45 @@ export function computeCardLayout({
   const footerSpace = showFooter ? (isWide ? 72 : 84) : 0;
   const cardRadius = aspectRatio === "auto" ? 44 : 0;
 
+  const lineHeightRatio = 1.24;
+  const paragraphGapRatio = 0.24;
+
+  const buildRenderedLines = (fontSizePx: number) => {
+    const lineHeightPx = Math.round(fontSizePx * lineHeightRatio);
+    const gapPx = Math.round(fontSizePx * paragraphGapRatio);
+    const rendered: RenderedLine[] = [];
+    let currentY = 0;
+
+    effectiveLines.forEach((rawLine, lineIdx) => {
+      const wrapped = wrapTextLines([rawLine], maxTextWidth, (text) =>
+        measureText(text, fontSizePx)
+      );
+      if (wrapped.length === 0) return;
+
+      if (lineIdx > 0 && rendered.length > 0) {
+        currentY += gapPx;
+      }
+
+      wrapped.forEach((segment) => {
+        rendered.push({ text: segment, yOffset: currentY });
+        currentY += lineHeightPx;
+      });
+    });
+
+    return {
+      renderedLines: rendered,
+      lineHeight: lineHeightPx,
+      paragraphGap: gapPx,
+      totalHeight: currentY,
+    };
+  };
+
   let lyricsFontSize = getPresetBaseFontSize(
     aspectRatio,
     fontSizePreset,
     effectiveLines.length
   );
-  const lineHeightRatio = 1.32;
-  let wrappedLines = wrapTextLines(effectiveLines, maxTextWidth, (text) =>
-    measureText(text, lyricsFontSize)
-  );
+  let measured = buildRenderedLines(lyricsFontSize);
 
   // For fixed aspect ratios, shrink font size gracefully until all lines fit cleanly.
   if (aspectRatio !== "auto") {
@@ -197,21 +234,15 @@ export function computeCardLayout({
       headerToLyricsGap -
       footerSpace;
 
-    while (lyricsFontSize > minFontSize) {
-      const totalLyricsHeight =
-        wrappedLines.length * lyricsFontSize * lineHeightRatio;
-      if (totalLyricsHeight <= maxLyricsHeight) {
-        break;
-      }
+    while (lyricsFontSize > minFontSize && measured.totalHeight > maxLyricsHeight) {
       lyricsFontSize -= 2;
-      wrappedLines = wrapTextLines(effectiveLines, maxTextWidth, (text) =>
-        measureText(text, lyricsFontSize)
-      );
+      measured = buildRenderedLines(lyricsFontSize);
     }
   }
 
-  const lineHeight = Math.round(lyricsFontSize * lineHeightRatio);
-  const lyricsBlockHeight = wrappedLines.length * lineHeight;
+  const { renderedLines, lineHeight, paragraphGap, totalHeight: lyricsBlockHeight } =
+    measured;
+  const wrappedLines = renderedLines.map((item) => item.text);
   const contentBlockHeight =
     coverSize + headerToLyricsGap + lyricsBlockHeight + footerSpace;
 
@@ -234,7 +265,9 @@ export function computeCardLayout({
       headerToLyricsGap,
       lyricsFontSize,
       lineHeight,
+      paragraphGap,
       wrappedLines,
+      renderedLines,
       contentStartY,
       lyricsStartY,
       footerFontSize,
@@ -269,7 +302,9 @@ export function computeCardLayout({
     headerToLyricsGap,
     lyricsFontSize,
     lineHeight,
+    paragraphGap,
     wrappedLines,
+    renderedLines,
     contentStartY,
     lyricsStartY,
     footerFontSize,

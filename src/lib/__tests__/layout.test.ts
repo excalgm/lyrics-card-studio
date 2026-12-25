@@ -79,15 +79,42 @@ describe("computeCardLayout", () => {
     expect(square.height).toBe(1080);
     expect(square.lyricsFontSize).toBeLessThan(54);
 
+    const lastSquareLine = square.renderedLines[square.renderedLines.length - 1];
     const squareLyricsBottom =
-      square.lyricsStartY + square.wrappedLines.length * square.lineHeight;
+      square.lyricsStartY + lastSquareLine.yOffset + square.lineHeight;
     expect(squareLyricsBottom).toBeLessThanOrEqual(square.height - square.paddingY);
 
     expect(story.width).toBe(1080);
     expect(story.height).toBe(1920);
+    const lastStoryLine = story.renderedLines[story.renderedLines.length - 1];
     const storyLyricsBottom =
-      story.lyricsStartY + story.wrappedLines.length * story.lineHeight;
+      story.lyricsStartY + lastStoryLine.yOffset + story.lineHeight;
     expect(storyLyricsBottom).toBeLessThanOrEqual(story.height - story.paddingY);
+  });
+
+  it("groups wrapped continuation rows tighter than the gap to the next lyric line", () => {
+    const layout = computeCardLayout({
+      aspectRatio: "auto",
+      lines: [
+        "I didn't want to be the one to forget everything tonight",
+        "Short next line",
+      ],
+      fontSizePreset: "md",
+      showFooter: true,
+      measureText: mockMeasure,
+    });
+
+    expect(layout.renderedLines.length).toBeGreaterThan(2);
+    expect(layout.paragraphGap).toBeGreaterThan(0);
+
+    const wrappedDelta =
+      layout.renderedLines[1].yOffset - layout.renderedLines[0].yOffset;
+    const nextParagraphDelta =
+      layout.renderedLines[layout.renderedLines.length - 1].yOffset -
+      layout.renderedLines[layout.renderedLines.length - 2].yOffset;
+
+    expect(wrappedDelta).toBe(layout.lineHeight);
+    expect(nextParagraphDelta).toBe(layout.lineHeight + layout.paragraphGap);
   });
 
   it("uses 1920x1080 dimensions for 16:9 widescreen cards", () => {
