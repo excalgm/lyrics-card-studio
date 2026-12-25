@@ -2,9 +2,22 @@
 
 import { useCallback, useRef, useState } from "react";
 import { Disc3, Sparkles } from "lucide-react";
-import type { TrackMetadata } from "@/lib/types";
+import type { CardConfig, PaletteSwatch, TrackMetadata } from "@/lib/types";
+import { DEFAULT_SWATCHES } from "@/lib/card/colors";
 import { TrackSearchBar } from "@/components/TrackSearchBar";
 import { LyricsSelector } from "@/components/LyricsSelector";
+import { CardPreview } from "@/components/CardPreview";
+
+const INITIAL_CONFIG: CardConfig = {
+  aspectRatio: "auto",
+  backgroundStyle: "gradient",
+  bgColor: DEFAULT_SWATCHES[0].bg,
+  secondaryBgColor: DEFAULT_SWATCHES[0].secondaryBg,
+  fontSize: "auto",
+  alignment: "left",
+  roundedCorners: true,
+  showFooter: true,
+};
 
 export function StudioWorkspace() {
   const [selectedTrack, setSelectedTrack] = useState<TrackMetadata | null>(null);
@@ -12,6 +25,8 @@ export function StudioWorkspace() {
   const [providerMode, setProviderMode] = useState<"spotify" | "fallback" | null>(
     null
   );
+  const [, setSwatches] = useState<PaletteSwatch[]>(DEFAULT_SWATCHES);
+  const [cardConfig, setCardConfig] = useState<CardConfig>(INITIAL_CONFIG);
 
   const selectedTrackIdRef = useRef<string | null>(null);
 
@@ -21,6 +36,18 @@ export function StudioWorkspace() {
       setSelectedLines([]);
     }
     setSelectedTrack(track);
+  }, []);
+
+  const handlePaletteExtracted = useCallback((nextSwatches: PaletteSwatch[]) => {
+    setSwatches(nextSwatches);
+    const primary = nextSwatches[0];
+    if (primary) {
+      setCardConfig((prev) => ({
+        ...prev,
+        bgColor: primary.bg,
+        secondaryBgColor: primary.secondaryBg,
+      }));
+    }
   }, []);
 
   return (
@@ -76,27 +103,12 @@ export function StudioWorkspace() {
           </section>
 
           <aside className="lg:sticky lg:top-24 lg:col-span-6">
-            <div className="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 p-8 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-800/80 text-zinc-400">
-                <Disc3 className="h-6 w-6" />
-              </div>
-              <h2 className="mt-4 text-base font-semibold text-zinc-200">
-                {selectedTrack ? selectedTrack.title : "Live Canvas Preview"}
-              </h2>
-              {selectedLines.length > 0 ? (
-                <div className="mt-4 max-w-md space-y-1 text-left text-sm font-semibold text-zinc-200">
-                  {selectedLines.map((line, idx) => (
-                    <p key={idx}>{line}</p>
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-1 max-w-sm text-sm text-zinc-400">
-                  {selectedTrack
-                    ? `Select lines from ${selectedTrack.artists.join(", ")} to preview them.`
-                    : "Search for a song or paste a Spotify link to generate a high-resolution lyrics card."}
-                </p>
-              )}
-            </div>
+            <CardPreview
+              track={selectedTrack}
+              lines={selectedLines}
+              config={cardConfig}
+              onPaletteExtracted={handlePaletteExtracted}
+            />
           </aside>
         </div>
       </main>
