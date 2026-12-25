@@ -1,17 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Disc3 } from "lucide-react";
+import { Check, Copy, Disc3, Download, Loader2 } from "lucide-react";
 import type { CardConfig, PaletteSwatch, TrackMetadata } from "@/lib/types";
 import { getProxiedImageUrl } from "@/lib/spotify-url";
 import { extractPaletteFromImage } from "@/lib/card/colors";
-import { renderLyricsCard } from "@/lib/card/renderer";
+import { exportCardToBlob, renderLyricsCard } from "@/lib/card/renderer";
 
 interface CardPreviewProps {
   track: TrackMetadata | null;
   lines: string[];
   config: CardConfig;
   onPaletteExtracted: (swatches: PaletteSwatch[]) => void;
+}
+
+function sanitizeFileName(value: string): string {
+  return value
+    .replace(/[<>:"/\\|?*\x00-\x1F]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export function CardPreview({
@@ -24,9 +31,15 @@ export function CardPreview({
   const coverImageRef = useRef<HTMLImageElement | null>(null);
   const onPaletteRef = useRef(onPaletteExtracted);
   const [loadedCoverUrl, setLoadedCoverUrl] = useState<string>("");
-  const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(
-    null
+  const [dimensions, setDimensions] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">(
+    "idle"
   );
+  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
   useEffect(() => {
     onPaletteRef.current = onPaletteExtracted;
@@ -94,6 +107,79 @@ export function CardPreview({
     };
   }, [track, loadedCoverUrl, lines, config]);
 
+  const showTemporaryFeedback = (
+    status: "copied" | "error",
+    message: string
+  ) => {
+    setCopyStatus(status);
+    setFeedbackMessage(message);
+    window.setTimeout(() => {
+      setCopyStatus("idle");
+      setFeedbackMessage(null);
+    }, 2600);
+  };
+
+  const handleDownloadPng = async () => {
+    const canvas = canvasRef.current;
+    if (!canvas || !track) return;
+
+    setIsExporting(true);
+    setFeedbackMessage(null);
+    try {
+      const blob = await exportCardToBlob(canvas);
+      const url = URL.createObjectURL(blob);
+      const fileName = sanitizeFileName(
+        `${track.artists.join(", ")} - ${track.title}`
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${fileName || "lyrics-card"}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      console.error("PNG download failed:", error);
+      showTemporaryFeedback("error", "Could not export PNG.");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleCopyImage = async () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.clipboard ||
+      typeof ClipboardItem === "undefined"
+    ) {
+      showTemporaryFeedback(
+        "error",
+        "Clipboard image copy is not supported here. Use Download PNG."
+      );
+      return;
+    }
+
+    setIsExporting(true);
+    try {
+      const blob = await exportCardToBlob(canvas);
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": blob }),
+      ]);
+      showTemporaryFeedback("copied", "PNG copied to clipboard.");
+    } catch (error) {
+      console.error("Clipboard copy failed:", error);
+      showTemporaryFeedback(
+        "error",
+        "Clipboard access denied. Use Download PNG instead."
+      );
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   if (!track) {
     return (
       <div className="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 p-8 text-center">
@@ -104,7 +190,7 @@ export function CardPreview({
           Live Canvas Preview
         </h2>
         <p className="mt-1 max-w-sm text-sm text-zinc-400">
-          Search for a song or paste a Spotify link to generate a high-resolution lyrics card.
+          Search for a song, click a sample track, or paste a Spotify link to generate a high-resolution lyrics card.
         </p>
       </div>
     );
@@ -126,9 +212,55 @@ export function CardPreview({
       <div className="flex min-h-[360px] items-center justify-center rounded-xl bg-[#09090b]/80 p-4 ring-1 ring-inset ring-zinc-800/70">
         <canvas
           ref={canvasRef}
-          className="h-auto max-h-[68vh] w-auto max-w-full shadow-2xl"
+          className="h-auto max-h-[62vh] w-auto max-w-full shadow-2xl"
         />
       </div>
+
+      <div className="flex flex-col gap-2.5 sm:flex-row">
+        <button
+          type="button"
+          onClick={handleDownloadPng}
+          disabled={isExporting}
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-60"
+        >
+          {isExporting ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Download className="h-4 w-4" />
+          )}
+          Download PNG
+        </button>
+
+        <button
+          type="button"
+          onClick={handleCopyImage}
+          disabled={isExporting}
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/90 px-4 py-2.5 text-sm font-semibold text-zinc-100 transition hover:bg-zinc-700 disabled:opacity-60"
+        >
+          {copyStatus === "copied" ? (
+            <>
+              <Check className="h-4 w-4 text-emerald-400" />
+              Copied!
+            </>
+          ) : (
+            <>
+              <Copy className="h-4 w-4" />
+              Copy Image
+            </>
+          )}
+        </button>
+      </div>
+
+      {feedbackMessage && (
+        <p
+          role="status"
+          className={`text-center text-xs font-medium ${
+            copyStatus === "error" ? "text-amber-300" : "text-emerald-300"
+          }`}
+        >
+          {feedbackMessage}
+        </p>
+      )}
     </div>
   );
 }

@@ -1,11 +1,17 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { Disc3, Sparkles } from "lucide-react";
-import type { CardConfig, PaletteSwatch, TrackMetadata } from "@/lib/types";
+import { Disc3, Loader2, Sparkles } from "lucide-react";
+import type {
+  CardConfig,
+  PaletteSwatch,
+  TrackMetadata,
+  TrackSearchResponse,
+} from "@/lib/types";
 import { DEFAULT_SWATCHES } from "@/lib/card/colors";
 import { TrackSearchBar } from "@/components/TrackSearchBar";
 import { LyricsSelector } from "@/components/LyricsSelector";
+import { StyleControls } from "@/components/StyleControls";
 import { CardPreview } from "@/components/CardPreview";
 
 const INITIAL_CONFIG: CardConfig = {
@@ -19,14 +25,22 @@ const INITIAL_CONFIG: CardConfig = {
   showFooter: true,
 };
 
+const SAMPLE_QUERIES = [
+  { label: "Daft Punk – Instant Crush", query: "Daft Punk Instant Crush" },
+  { label: "The Weeknd – Blinding Lights", query: "The Weeknd Blinding Lights" },
+  { label: "Кино – Группа крови", query: "Кино Группа крови" },
+  { label: "Radiohead – Creep", query: "Radiohead Creep" },
+];
+
 export function StudioWorkspace() {
   const [selectedTrack, setSelectedTrack] = useState<TrackMetadata | null>(null);
   const [selectedLines, setSelectedLines] = useState<string[]>([]);
   const [providerMode, setProviderMode] = useState<"spotify" | "fallback" | null>(
     null
   );
-  const [, setSwatches] = useState<PaletteSwatch[]>(DEFAULT_SWATCHES);
+  const [swatches, setSwatches] = useState<PaletteSwatch[]>(DEFAULT_SWATCHES);
   const [cardConfig, setCardConfig] = useState<CardConfig>(INITIAL_CONFIG);
+  const [loadingSample, setLoadingSample] = useState<string | null>(null);
 
   const selectedTrackIdRef = useRef<string | null>(null);
 
@@ -49,6 +63,24 @@ export function StudioWorkspace() {
       }));
     }
   }, []);
+
+  const handleLoadSample = async (query: string) => {
+    setLoadingSample(query);
+    try {
+      const response = await fetch(
+        `/api/tracks/search?q=${encodeURIComponent(query)}`
+      );
+      const data = (await response.json()) as TrackSearchResponse;
+      setProviderMode(data.mode);
+      if (response.ok && data.tracks.length > 0) {
+        handleSelectTrack(data.tracks[0]);
+      }
+    } catch (error) {
+      console.error("Sample track load error:", error);
+    } finally {
+      setLoadingSample(null);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#09090b] text-zinc-100">
@@ -84,12 +116,39 @@ export function StudioWorkspace() {
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
           <section className="space-y-6 lg:col-span-6">
-            <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-5 sm:p-6">
+            <div className="space-y-4 rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-5 sm:p-6">
               <TrackSearchBar
                 selectedTrack={selectedTrack}
                 onSelectTrack={handleSelectTrack}
                 onModeChange={setProviderMode}
               />
+
+              {!selectedTrack && (
+                <div className="space-y-2 border-t border-zinc-800/70 pt-3">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                    Try a sample track
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {SAMPLE_QUERIES.map((sample) => {
+                      const isBusy = loadingSample === sample.query;
+                      return (
+                        <button
+                          key={sample.query}
+                          type="button"
+                          disabled={loadingSample !== null}
+                          onClick={() => handleLoadSample(sample.query)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-950/80 px-3 py-1 text-xs text-zinc-300 transition hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-emerald-200 disabled:opacity-50"
+                        >
+                          {isBusy && (
+                            <Loader2 className="h-3 w-3 animate-spin text-emerald-400" />
+                          )}
+                          <span>{sample.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-5 sm:p-6">
@@ -98,6 +157,14 @@ export function StudioWorkspace() {
                 track={selectedTrack}
                 selectedLines={selectedLines}
                 onSelectedLinesChange={setSelectedLines}
+              />
+            </div>
+
+            <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-5 sm:p-6">
+              <StyleControls
+                swatches={swatches}
+                config={cardConfig}
+                onChange={setCardConfig}
               />
             </div>
           </section>
