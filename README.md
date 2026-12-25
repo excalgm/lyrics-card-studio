@@ -1,4 +1,6 @@
-# Spotify Lyrics Visualizer
+# Lyrics Card Studio
+
+> **Note:** This project was written by AI.
 
 A web application for generating Spotify-style shareable lyrics cards without the 5-line limit, with automatic cover-art palette extraction, flexible aspect ratios, inline editing, and high-resolution PNG export.
 

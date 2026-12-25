@@ -10,7 +10,7 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "Spotify Lyrics Visualizer",
+  title: "Lyrics Card Studio",
   description:
     "Generate Spotify-style lyrics cards without the 5-line limit, with cover-extracted color palettes and high-resolution PNG export.",
 };
