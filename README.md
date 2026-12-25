@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Spotify Lyrics Visualizer
 
-## Getting Started
+A web application for generating Spotify-style shareable lyrics cards without the 5-line limit, with automatic cover-art palette extraction, flexible aspect ratios, inline editing, and high-resolution PNG export.
 
-First, run the development server:
+## Features
+
+- **No 5-line limit**: Select any number of lines (click or `Shift + click` for ranges) or edit lyrics manually.
+- **Flexible track lookup**: Search by artist/track name or paste a Spotify URL (`open.spotify.com/track/...`, `spotify.link/...`, `spotify:track:...`).
+- **Works out of the box**: Uses the official Spotify Web API when credentials are configured, and automatically falls back to iTunes Search API + Spotify oEmbed when they are not.
+- **Automatic lyrics fetching**: Fetches plain and synced lyrics via [LRCLIB](https://lrclib.net) (stripping LRC timestamps automatically).
+- **Cover-derived color palettes**: Extracts dominant and accent colors from album artwork with WCAG 2.1 contrast-aware text color selection.
+- **WYSIWYG Canvas rendering & export**: Renders previews and exports from the same HTML5 Canvas 2D renderer (`Auto`, `1:1`, `9:16`, `16:9`) with PNG download and clipboard copy.
+
+## Tech Stack
+
+- **Framework**: Next.js (App Router, TypeScript, Tailwind CSS)
+- **Icons**: `lucide-react`
+- **Testing**: Vitest
+- **External APIs**: Spotify Web API (optional), iTunes Search API & Spotify oEmbed (fallback), LRCLIB
+
+## Quick Start
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Optional: Configure Spotify Web API
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Copy `.env.example` to `.env.local`:
+   ```bash
+   cp .env.example .env.local
+   ```
+2. Create an app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) (active Spotify Premium subscription is required for personal/development mode apps).
+3. Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in `.env.local`.
+4. Restart `npm run dev`.
 
-## Learn More
+If these variables are omitted, the app runs seamlessly in fallback mode using iTunes Search API and Spotify oEmbed.
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start development server at `http://localhost:3000` |
+| `npm run build` | Create production build |
+| `npm run start` | Run production server |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run Vitest unit tests once |
+| `npm run test:watch` | Run Vitest in watch mode |
+| `npx tsc --noEmit` | Run TypeScript type check |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Architecture Overview
 
-## Deploy on Vercel
+```text
+Browser (React UI + Canvas Preview)
+  ├── GET /api/tracks/search?q=...     -> Spotify Web API (or iTunes fallback)
+  ├── GET /api/tracks/resolve?url=...  -> Spotify URL / short link resolver (or oEmbed fallback)
+  ├── GET /api/lyrics?...              -> LRCLIB exact lookup + search fallback
+  └── GET /api/image-proxy?url=...     -> Allowlisted cover-art proxy (prevents tainted canvas / SSRF)
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Canvas 2D WYSIWYG**: Both the live preview and exported PNG are rendered by the same deterministic Canvas 2D renderer, avoiding DOM-to-image quirks across browsers.
+- **Image proxy security**: `/api/image-proxy` enforces `https:`, rejects credentials/custom ports, allowlists artwork hosts (`*.scdn.co`, `*.spotifycdn.com`, `*.mzstatic.com`), checks `image/*` content type, and caps responses at 5 MB.
+- **No database**: Stateless backend-for-frontend (BFF) route handlers with in-memory Spotify access token caching.

@@ -15,3 +15,79 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+# AGENTS.md
+
+Guidelines and project context for AI coding agents working in this repository.
+
+## Project Overview
+
+**Spotify Lyrics Visualizer** is a Next.js (App Router, TypeScript, Tailwind CSS) web app that generates Spotify-style lyrics cards without the 5-line limit, with cover-extracted color palettes, aspect ratio presets (`auto`, `1:1`, `9:16`, `16:9`), inline lyrics editing, and high-DPI PNG download / clipboard copy.
+
+## Mandatory Workflow Rules
+
+1. **Commit after every logical milestone**: Keep the repo on branch `main` and create a clean, scoped git commit after each verified feature or logical step.
+2. **All documentation in English**: Write `README.md`, `AGENTS.md`, `.env.example`, and code comments strictly in English.
+3. **Incremental development & browser verification**: Build one feature at a time. After each feature, run automated checks (`npm test`, `npm run lint`, `npx tsc --noEmit`) and verify the live feature in Chrome via `browsermcp` (check UI, screenshot, and browser console for zero errors) before moving on to the next feature.
+4. **Preserve Next.js agent blocks**: Do not remove the `nextjs-agent-rules` or `nextjs-agent-upgrade` blocks above; `next dev` regenerates them.
+
+## Commands
+
+```bash
+npm run dev          # Start dev server on http://localhost:3000
+npm run build        # Production build
+npm run start        # Start production server
+npm run lint         # Run ESLint
+npm test             # Run Vitest unit tests (single run)
+npm run test:watch   # Run Vitest in watch mode
+npx tsc --noEmit     # Type check without emitting files
+```
+
+## Environment Variables
+
+Copy `.env.example` to `.env.local`. Both variables are optional:
+
+- `SPOTIFY_CLIENT_ID`: Spotify Developer App Client ID.
+- `SPOTIFY_CLIENT_SECRET`: Spotify Developer App Client Secret.
+
+Without these variables, the backend automatically operates in fallback mode (iTunes Search API + Spotify oEmbed). Never expose `SPOTIFY_CLIENT_SECRET` to client components.
+
+## Planned Directory Layout
+
+```text
+src/
+  app/
+    api/
+      tracks/search/route.ts    # Track search & Spotify URL auto-resolve
+      tracks/resolve/route.ts   # Full & short Spotify track URL resolution
+      lyrics/route.ts           # LRCLIB lyrics lookup
+      image-proxy/route.ts      # SSRF-safe cover art proxy for Canvas CORS
+    globals.css                 # Tailwind v4 styles & dark studio baseline
+    layout.tsx                  # Root layout with Manrope font (latin + cyrillic)
+    page.tsx                    # Main two-column workspace
+  components/
+    TrackSearchBar.tsx          # Search input + Spotify link paste handler
+    LyricsSelector.tsx          # Unlimited multi-line selector & inline editor
+    StyleControls.tsx           # Aspect ratio, palette swatches, typography controls
+    CardPreview.tsx             # Sticky Canvas preview + PNG/clipboard export
+  lib/
+    types.ts                    # Shared domain types
+    spotify-url.ts              # Spotify URL/URI parser & artwork host allowlist
+    lyrics-parser.ts            # LRC timestamp stripping & line normalization
+    card/
+      colors.ts                 # HSL palette extraction & WCAG 2.1 contrast helpers
+      layout.ts                 # Word wrapping & aspect-ratio layout math
+      renderer.ts               # Deterministic HTML5 Canvas 2D renderer
+    server/
+      spotify.ts                # Spotify Client Credentials client + token cache
+      itunes.ts                 # iTunes Search API & Spotify oEmbed fallback
+      lyrics.ts                 # LRCLIB HTTP client
+    __tests__/                  # Vitest unit tests
+```
+
+## Key Architectural Decisions
+
+- **HTML5 Canvas 2D WYSIWYG**: Avoid DOM-to-PNG libraries (`html2canvas`, `html-to-image`). The preview and PNG export share the same Canvas renderer.
+- **Hashed Google Font handling**: `next/font/google` generates a hashed CSS font-family name. Always resolve the active font via `getComputedStyle(document.body).fontFamily` after awaiting `document.fonts.ready` before setting `ctx.font` in Canvas.
+- **Image proxy SSRF protection**: `/api/image-proxy` must always validate URLs through `isSupportedArtworkUrl()` (`https:` only, no credentials/ports, allowlisted hosts: `*.scdn.co`, `*.spotifycdn.com`, `*.mzstatic.com`), verify `image/*` content type, and enforce a 5 MB limit.
+- **No official Spotify lyrics API**: Spotify Web API does not expose lyrics. Fetch metadata/covers via Spotify (or iTunes/oEmbed fallback) and lyrics via LRCLIB (`https://lrclib.net`), with manual editing as a fallback.
