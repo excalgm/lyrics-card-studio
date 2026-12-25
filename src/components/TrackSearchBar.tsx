@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Link2, Music2, Search, X } from "lucide-react";
+import { ExternalLink, Loader2, Link2, Music2, Search, X } from "lucide-react";
 import type { TrackMetadata, TrackSearchResponse } from "@/lib/types";
 import { getProxiedImageUrl, isSpotifyInput } from "@/lib/spotify-url";
 
@@ -315,9 +315,22 @@ export function TrackSearchBar({
             </div>
           </div>
 
-          <span className="shrink-0 rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-zinc-400">
-            {selectedTrack.source}
-          </span>
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            <span className="rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+              {selectedTrack.source}
+            </span>
+            {selectedTrack.spotifyUrl && (
+              <a
+                href={selectedTrack.spotifyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400 transition hover:text-emerald-300"
+              >
+                <span>Open on Spotify</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+          </div>
         </div>
       )}
     </div>

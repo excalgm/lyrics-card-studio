@@ -1,3 +1,5 @@
+import type { TrackMetadata } from "@/lib/types";
+
 const SPOTIFY_TRACK_ID_RE = /^[A-Za-z0-9]{22}$/;
 const SPOTIFY_URI_RE = /^spotify:track:([A-Za-z0-9]{22})$/i;
 const SPOTIFY_HOSTS = new Set(["open.spotify.com", "play.spotify.com"]);
@@ -116,4 +118,14 @@ export function buildCanonicalSpotifyTrackUrl(trackId: string): string {
  */
 export function getProxiedImageUrl(coverUrl: string): string {
   return `/api/image-proxy?url=${encodeURIComponent(coverUrl)}`;
+}
+
+/**
+ * Returns true when track metadata originated from Spotify (Web API or oEmbed)
+ * and therefore requires Spotify brand attribution per Spotify Design Guidelines.
+ */
+export function isSpotifyMetadataTrack(
+  track: Pick<TrackMetadata, "source">
+): boolean {
+  return track.source === "spotify" || track.source === "oembed";
 }

@@ -9,6 +9,7 @@ import type {
   TrackSearchResponse,
 } from "@/lib/types";
 import { DEFAULT_SWATCHES } from "@/lib/card/colors";
+import { isSpotifyMetadataTrack } from "@/lib/spotify-url";
 import { TrackSearchBar } from "@/components/TrackSearchBar";
 import { LyricsSelector } from "@/components/LyricsSelector";
 import { StyleControls } from "@/components/StyleControls";
@@ -83,7 +84,7 @@ export function StudioWorkspace() {
   };
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-zinc-100">
+    <div className="flex min-h-screen flex-col bg-[#09090b] text-zinc-100">
       <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-[#09090b]/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
@@ -113,7 +114,7 @@ export function StudioWorkspace() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
           <section className="space-y-6 lg:col-span-6">
             <div className="space-y-4 rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-5 sm:p-6">
@@ -165,6 +166,9 @@ export function StudioWorkspace() {
                 swatches={swatches}
                 config={cardConfig}
                 onChange={setCardConfig}
+                isSpotifyMetadata={
+                  selectedTrack ? isSpotifyMetadataTrack(selectedTrack) : false
+                }
               />
             </div>
           </section>
@@ -179,6 +183,15 @@ export function StudioWorkspace() {
           </aside>
         </div>
       </main>
+
+      <footer className="border-t border-zinc-800/70 bg-[#09090b]">
+        <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-5 text-center text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left lg:px-8">
+          <p>
+            Spotify and the Spotify logo are registered trademarks of Spotify AB. All rights to the Spotify watermark belong to Spotify AB. This project is an independent tool and is not affiliated with Spotify.
+          </p>
+          <p className="shrink-0">Lyrics are provided by LRCLIB.</p>
+        </div>
+      </footer>
     </div>
   );
 }

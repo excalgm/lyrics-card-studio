@@ -22,6 +22,7 @@ interface StyleControlsProps {
   swatches: PaletteSwatch[];
   config: CardConfig;
   onChange: (next: CardConfig) => void;
+  isSpotifyMetadata?: boolean;
 }
 
 const ASPECT_OPTIONS: Array<{
@@ -47,6 +48,7 @@ export function StyleControls({
   swatches,
   config,
   onChange,
+  isSpotifyMetadata = false,
 }: StyleControlsProps) {
   const update = (patch: Partial<CardConfig>) => {
     onChange({ ...config, ...patch });
@@ -251,15 +253,31 @@ export function StyleControls({
           Rounded corners
         </label>
 
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950/70 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700">
-          <input
-            type="checkbox"
-            checked={config.showFooter}
-            onChange={(e) => update({ showFooter: e.target.checked })}
-            className="h-3.5 w-3.5 accent-emerald-500"
-          />
-          Show footer
-        </label>
+        {isSpotifyMetadata ? (
+          <label
+            title="Required by Spotify Design Guidelines for Spotify metadata"
+            className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-200/90"
+          >
+            <input
+              type="checkbox"
+              checked
+              disabled
+              readOnly
+              className="h-3.5 w-3.5 accent-emerald-500"
+            />
+            Spotify attribution
+          </label>
+        ) : (
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950/70 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700">
+            <input
+              type="checkbox"
+              checked={config.showFooter}
+              onChange={(e) => update({ showFooter: e.target.checked })}
+              className="h-3.5 w-3.5 accent-emerald-500"
+            />
+            Show footer
+          </label>
+        )}
       </div>
     </div>
   );

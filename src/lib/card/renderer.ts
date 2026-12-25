@@ -1,6 +1,10 @@
 import type { CardConfig, TrackMetadata } from "@/lib/types";
+import { isSpotifyMetadataTrack } from "@/lib/spotify-url";
 import { getContrastingTextColors } from "@/lib/card/colors";
 import { computeCardLayout, type ComputedCardLayout } from "@/lib/card/layout";
+
+const SPOTIFY_ICON_PATH_D =
+  "M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.72 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z";
 
 export interface RenderLyricsCardParams {
   track: TrackMetadata;
@@ -141,6 +145,37 @@ function drawFooter(
 }
 
 /**
+ * Renders the monochrome Spotify icon + wordmark watermark in the card footer,
+ * matching Spotify Design Guidelines for attributing Spotify metadata.
+ */
+function drawSpotifyFooter(
+  ctx: CanvasRenderingContext2D,
+  layout: ComputedCardLayout,
+  color: string,
+  fontFamily: string
+) {
+  const { paddingX, footerY } = layout;
+  const iconSize = 42;
+  const centerY = footerY - 4;
+
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.globalAlpha = 0.94;
+
+  ctx.save();
+  ctx.translate(paddingX, centerY - iconSize / 2);
+  ctx.scale(iconSize / 24, iconSize / 24);
+  ctx.fill(new Path2D(SPOTIFY_ICON_PATH_D));
+  ctx.restore();
+
+  ctx.font = `800 32px ${fontFamily}`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText("Spotify", paddingX + iconSize + 14, centerY + 1);
+  ctx.restore();
+}
+
+/**
  * Deterministic WYSIWYG HTML5 Canvas 2D renderer shared by both live preview and PNG export.
  */
 export async function renderLyricsCard(
@@ -153,6 +188,9 @@ export async function renderLyricsCard(
     throw new Error("Could not initialize Canvas 2D context.");
   }
 
+  const isSpotifySource = isSpotifyMetadataTrack(track);
+  const effectiveShowFooter = isSpotifySource ? true : config.showFooter;
+
   const measureText = (text: string, fontSizePx: number) => {
     ctx.font = `700 ${fontSizePx}px ${fontFamily}`;
     return ctx.measureText(text).width;
@@ -162,7 +200,7 @@ export async function renderLyricsCard(
     aspectRatio: config.aspectRatio,
     lines,
     fontSizePreset: config.fontSize,
-    showFooter: config.showFooter,
+    showFooter: effectiveShowFooter,
     measureText,
   });
 
@@ -252,7 +290,9 @@ export async function renderLyricsCard(
     ctx.fillText(line, textAnchorX, y);
   });
 
-  if (config.showFooter) {
+  if (isSpotifySource) {
+    drawSpotifyFooter(ctx, layout, text, fontFamily);
+  } else if (config.showFooter) {
     drawFooter(ctx, layout, mutedText, fontFamily);
   }
 

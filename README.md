@@ -35,10 +35,17 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
    cp .env.example .env.local
    ```
 2. Create an app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) (active Spotify Premium subscription is required for personal/development mode apps).
+   - **Redirect URI**: Enter `http://127.0.0.1:3000/callback`. Spotify no longer allows `http://localhost` and requires an explicit loopback IP with a port. This app uses the server-side Client Credentials flow, so the redirect URI is not invoked at runtime, but the dashboard form requires one.
 3. Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in `.env.local`.
 4. Restart `npm run dev`.
 
 If these variables are omitted, the app runs seamlessly in fallback mode using iTunes Search API and Spotify oEmbed.
+
+## Attribution & Trademarks
+
+- When track metadata comes from Spotify (Web API or oEmbed), generated cards automatically display a monochrome Spotify logo watermark per [Spotify Design Guidelines](https://developer.spotify.com/documentation/design) and the UI provides a direct **Open on Spotify** link.
+- When track metadata comes from the iTunes fallback, the Spotify watermark is hidden.
+- Spotify and the Spotify logo are registered trademarks of **Spotify AB**. All rights to the Spotify watermark belong to **Spotify AB**. Lyrics are provided by [LRCLIB](https://lrclib.net).
 
 ## Scripts
 

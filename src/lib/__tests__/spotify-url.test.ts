@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   extractSpotifyTrackId,
   isSpotifyInput,
+  isSpotifyMetadataTrack,
   isSpotifyShortUrl,
   isSupportedArtworkUrl,
 } from "@/lib/spotify-url";
@@ -91,5 +92,13 @@ describe("isSupportedArtworkUrl", () => {
     expect(isSupportedArtworkUrl("https://i.scdn.co:8443/image.png")).toBe(false);
     expect(isSupportedArtworkUrl("https://user:pass@i.scdn.co/image.png")).toBe(false);
     expect(isSupportedArtworkUrl("javascript:alert(1)")).toBe(false);
+  });
+});
+
+describe("isSpotifyMetadataTrack", () => {
+  it("returns true for spotify and oembed sources, and false for itunes", () => {
+    expect(isSpotifyMetadataTrack({ source: "spotify" })).toBe(true);
+    expect(isSpotifyMetadataTrack({ source: "oembed" })).toBe(true);
+    expect(isSpotifyMetadataTrack({ source: "itunes" })).toBe(false);
   });
 });
