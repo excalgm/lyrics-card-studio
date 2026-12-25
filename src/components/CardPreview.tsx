@@ -30,20 +30,29 @@ export function CardPreview({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const coverImageRef = useRef<HTMLImageElement | null>(null);
   const onPaletteRef = useRef(onPaletteExtracted);
+  const feedbackTimerRef = useRef<number | null>(null);
   const [loadedCoverUrl, setLoadedCoverUrl] = useState<string>("");
   const [dimensions, setDimensions] = useState<{
     width: number;
     height: number;
   } | null>(null);
   const [isExporting, setIsExporting] = useState(false);
-  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">(
-    "idle"
-  );
+  const [copyStatus, setCopyStatus] = useState<
+    "idle" | "copied" | "downloaded" | "error"
+  >("idle");
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
   useEffect(() => {
     onPaletteRef.current = onPaletteExtracted;
   }, [onPaletteExtracted]);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
+    };
+  }, []);
 
   // Load cover image through our same-origin proxy so Canvas stays untainted.
   useEffect(() => {
@@ -108,14 +117,18 @@ export function CardPreview({
   }, [track, loadedCoverUrl, lines, config]);
 
   const showTemporaryFeedback = (
-    status: "copied" | "error",
+    status: "copied" | "downloaded" | "error",
     message: string
   ) => {
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current);
+    }
     setCopyStatus(status);
     setFeedbackMessage(message);
-    window.setTimeout(() => {
+    feedbackTimerRef.current = window.setTimeout(() => {
       setCopyStatus("idle");
       setFeedbackMessage(null);
+      feedbackTimerRef.current = null;
     }, 2600);
   };
 
@@ -124,7 +137,6 @@ export function CardPreview({
     if (!canvas || !track) return;
 
     setIsExporting(true);
-    setFeedbackMessage(null);
     try {
       const blob = await exportCardToBlob(canvas);
       const url = URL.createObjectURL(blob);
@@ -138,6 +150,7 @@ export function CardPreview({
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showTemporaryFeedback("downloaded", "PNG downloaded.");
     } catch (error) {
       console.error("PNG download failed:", error);
       showTemporaryFeedback("error", "Could not export PNG.");
@@ -183,14 +196,19 @@ export function CardPreview({
   if (!track) {
     return (
       <div className="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 p-8 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-800/80 text-zinc-400">
+        <div
+          className="flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-800/80 text-zinc-400"
+          aria-hidden="true"
+        >
           <Disc3 className="h-6 w-6" />
         </div>
-        <h2 className="mt-4 text-base font-semibold text-zinc-200">
+        <h2 className="mt-4 text-balance text-base font-semibold text-zinc-200">
           Live Canvas Preview
         </h2>
         <p className="mt-1 max-w-sm text-sm text-zinc-400">
-          Search for a song, click a sample track, or paste a Spotify link to generate a high-resolution lyrics card.
+          Search for a song, pick a sample track, or paste a{" "}
+          <span translate="no">Spotify</span> link to generate a high-resolution
+          lyrics card.
         </p>
       </div>
     );
@@ -212,6 +230,8 @@ export function CardPreview({
       <div className="flex min-h-[360px] items-center justify-center rounded-xl bg-[#09090b]/80 p-4 ring-1 ring-inset ring-zinc-800/70">
         <canvas
           ref={canvasRef}
+          role="img"
+          aria-label={`${track.title} by ${track.artists.join(", ")} lyrics card preview`}
           className="h-auto max-h-[62vh] w-auto max-w-full shadow-2xl"
         />
       </div>
@@ -219,48 +239,51 @@ export function CardPreview({
       <div className="flex flex-col gap-2.5 sm:flex-row">
         <button
           type="button"
+          data-pressable
           onClick={handleDownloadPng}
           disabled={isExporting}
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-60"
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-zinc-950 transition-[transform,background-color,opacity] duration-150 ease-[var(--ease-out)] hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 active:scale-[0.97] disabled:opacity-60"
         >
           {isExporting ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : copyStatus === "downloaded" ? (
+            <Check className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
           ) : (
-            <Download className="h-4 w-4" />
+            <Download className="h-4 w-4" aria-hidden="true" />
           )}
-          Download PNG
+          {copyStatus === "downloaded" ? "Downloaded!" : "Download PNG"}
         </button>
 
         <button
           type="button"
+          data-pressable
           onClick={handleCopyImage}
           disabled={isExporting}
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/90 px-4 py-2.5 text-sm font-semibold text-zinc-100 transition hover:bg-zinc-700 disabled:opacity-60"
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/90 px-4 py-2.5 text-sm font-semibold text-zinc-100 transition-[transform,background-color,border-color,opacity] duration-150 ease-[var(--ease-out)] hover:bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.97] disabled:opacity-60"
         >
           {copyStatus === "copied" ? (
             <>
-              <Check className="h-4 w-4 text-emerald-400" />
+              <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
               Copied!
             </>
           ) : (
             <>
-              <Copy className="h-4 w-4" />
+              <Copy className="h-4 w-4" aria-hidden="true" />
               Copy Image
             </>
           )}
         </button>
       </div>
 
-      {feedbackMessage && (
-        <p
-          role="status"
-          className={`text-center text-xs font-medium ${
-            copyStatus === "error" ? "text-amber-300" : "text-emerald-300"
-          }`}
-        >
-          {feedbackMessage}
-        </p>
-      )}
+      <p
+        role="status"
+        aria-live="polite"
+        className={`min-h-5 text-center text-xs font-medium transition-opacity duration-150 ease-[var(--ease-out)] ${
+          feedbackMessage ? "opacity-100" : "opacity-0"
+        } ${copyStatus === "error" ? "text-amber-300" : "text-emerald-300"}`}
+      >
+        {feedbackMessage ?? "\u00A0"}
+      </p>
     </div>
   );
 }

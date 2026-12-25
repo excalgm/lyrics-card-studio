@@ -68,10 +68,10 @@ export function StyleControls({
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-          3. Card Style
+          Style
         </h2>
         <span className="inline-flex items-center gap-1 text-[11px] text-zinc-500">
-          <Palette className="h-3 w-3" />
+          <Palette className="h-3 w-3" aria-hidden="true" />
           Auto-contrast text
         </span>
       </div>
@@ -86,16 +86,18 @@ export function StyleControls({
               <button
                 key={value}
                 type="button"
+                data-pressable
+                aria-pressed={active}
                 onClick={() => update({ aspectRatio: value })}
-                className={`flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-center transition ${
+                className={`flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-center transition-[transform,background-color,border-color,color,box-shadow] duration-150 ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.97] ${
                   active
                     ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-200 ring-1 ring-emerald-500/30"
                     : "border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-4 w-4" aria-hidden="true" />
                 <span className="text-xs font-semibold">{label}</span>
-                <span className="text-[10px] opacity-70">{hint}</span>
+                <span className="text-[10px] opacity-75">{hint}</span>
               </button>
             );
           })}
@@ -107,20 +109,25 @@ export function StyleControls({
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-medium text-zinc-300">Color palette</p>
           <div className="inline-flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5">
-            {(["solid", "gradient"] as const).map((style) => (
-              <button
-                key={style}
-                type="button"
-                onClick={() => update({ backgroundStyle: style })}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-medium capitalize transition ${
-                  config.backgroundStyle === style
-                    ? "bg-zinc-800 text-zinc-100"
-                    : "text-zinc-500 hover:text-zinc-300"
-                }`}
-              >
-                {style}
-              </button>
-            ))}
+            {(["solid", "gradient"] as const).map((style) => {
+              const active = config.backgroundStyle === style;
+              return (
+                <button
+                  key={style}
+                  type="button"
+                  data-pressable
+                  aria-pressed={active}
+                  onClick={() => update({ backgroundStyle: style })}
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-medium capitalize transition-[transform,background-color,color] duration-150 ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.96] ${
+                    active
+                      ? "bg-zinc-800 text-zinc-100"
+                      : "text-zinc-500 hover:text-zinc-300"
+                  }`}
+                >
+                  {style}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -132,6 +139,8 @@ export function StyleControls({
               <button
                 key={swatch.id}
                 type="button"
+                data-pressable
+                aria-pressed={isSelected}
                 title={`${swatch.label} (${swatch.bg})`}
                 aria-label={`${swatch.label} color`}
                 onClick={() =>
@@ -146,16 +155,17 @@ export function StyleControls({
                       ? `linear-gradient(135deg, ${swatch.bg}, ${swatch.secondaryBg})`
                       : swatch.bg,
                 }}
-                className={`relative flex h-9 w-9 items-center justify-center rounded-full border transition ${
+                className={`swatch-btn relative flex h-10 w-10 items-center justify-center rounded-full border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/90 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 active:scale-95 ${
                   isSelected
-                    ? "scale-105 border-white ring-2 ring-emerald-400/80 ring-offset-2 ring-offset-zinc-900"
-                    : "border-white/15 hover:scale-105 hover:border-white/40"
+                    ? "border-white ring-2 ring-emerald-400/80 ring-offset-2 ring-offset-zinc-900"
+                    : "border-white/15 hover:border-white/40"
                 }`}
               >
                 {isSelected && (
                   <Check
                     className="h-4 w-4 stroke-[3]"
                     style={{ color: swatch.text }}
+                    aria-hidden="true"
                   />
                 )}
               </button>
@@ -164,7 +174,7 @@ export function StyleControls({
 
           <label
             title="Pick custom color"
-            className="relative flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-dashed border-zinc-600 bg-zinc-900 text-zinc-300 transition hover:border-zinc-400"
+            className="swatch-btn relative flex h-10 w-10 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-dashed border-zinc-600 bg-zinc-900 text-zinc-300 hover:border-zinc-400 focus-within:ring-2 focus-within:ring-emerald-400/90 focus-within:ring-offset-2 focus-within:ring-offset-zinc-900"
           >
             <input
               type="color"
@@ -176,6 +186,7 @@ export function StyleControls({
             <span
               className="h-5 w-5 rounded-full border border-white/25"
               style={{ backgroundColor: config.bgColor }}
+              aria-hidden="true"
             />
           </label>
         </div>
@@ -186,20 +197,25 @@ export function StyleControls({
         <div className="space-y-2">
           <p className="text-xs font-medium text-zinc-300">Font size</p>
           <div className="grid grid-cols-4 gap-1 rounded-xl border border-zinc-800 bg-zinc-950 p-1">
-            {FONT_SIZE_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => update({ fontSize: option.value })}
-                className={`rounded-lg py-1.5 text-xs font-semibold transition ${
-                  config.fontSize === option.value
-                    ? "bg-zinc-800 text-zinc-100"
-                    : "text-zinc-500 hover:text-zinc-300"
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
+            {FONT_SIZE_OPTIONS.map((option) => {
+              const active = config.fontSize === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  data-pressable
+                  aria-pressed={active}
+                  onClick={() => update({ fontSize: option.value })}
+                  className={`rounded-lg py-1.5 text-xs font-semibold transition-[transform,background-color,color] duration-150 ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.96] ${
+                    active
+                      ? "bg-zinc-800 text-zinc-100"
+                      : "text-zinc-500 hover:text-zinc-300"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -208,26 +224,30 @@ export function StyleControls({
           <div className="grid grid-cols-2 gap-1 rounded-xl border border-zinc-800 bg-zinc-950 p-1">
             <button
               type="button"
+              data-pressable
+              aria-pressed={config.alignment === "left"}
               onClick={() => update({ alignment: "left" })}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-[transform,background-color,color] duration-150 ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.96] ${
                 config.alignment === "left"
                   ? "bg-zinc-800 text-zinc-100"
                   : "text-zinc-500 hover:text-zinc-300"
               }`}
             >
-              <AlignLeft className="h-3.5 w-3.5" />
+              <AlignLeft className="h-3.5 w-3.5" aria-hidden="true" />
               Left
             </button>
             <button
               type="button"
+              data-pressable
+              aria-pressed={config.alignment === "center"}
               onClick={() => update({ alignment: "center" })}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-[transform,background-color,color] duration-150 ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.96] ${
                 config.alignment === "center"
                   ? "bg-zinc-800 text-zinc-100"
                   : "text-zinc-500 hover:text-zinc-300"
               }`}
             >
-              <AlignCenter className="h-3.5 w-3.5" />
+              <AlignCenter className="h-3.5 w-3.5" aria-hidden="true" />
               Center
             </button>
           </div>
@@ -237,7 +257,7 @@ export function StyleControls({
       {/* Toggles */}
       <div className="flex flex-wrap items-center gap-3 pt-1">
         <label
-          className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+          className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 ease-[var(--ease-out)] focus-within:ring-2 focus-within:ring-emerald-400/80 ${
             isAutoRatio
               ? "cursor-pointer border-zinc-800 bg-zinc-950/70 text-zinc-300 hover:border-zinc-700"
               : "cursor-not-allowed border-zinc-800/60 bg-zinc-950/30 text-zinc-600"
@@ -254,21 +274,23 @@ export function StyleControls({
         </label>
 
         {isSpotifyMetadata ? (
-          <label
-            title="Required by Spotify Design Guidelines for Spotify metadata"
-            className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-200/90"
-          >
-            <input
-              type="checkbox"
-              checked
-              disabled
-              readOnly
-              className="h-3.5 w-3.5 accent-emerald-500"
-            />
-            Spotify attribution
-          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-200/90">
+              <input
+                type="checkbox"
+                checked
+                disabled
+                readOnly
+                className="h-3.5 w-3.5 accent-emerald-500"
+              />
+              <span translate="no">Spotify</span> attribution
+            </label>
+            <span className="text-[11px] text-zinc-500">
+              Watermark required for <span translate="no">Spotify</span> metadata
+            </span>
+          </div>
         ) : (
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950/70 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950/70 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors duration-150 ease-[var(--ease-out)] hover:border-zinc-700 focus-within:ring-2 focus-within:ring-emerald-400/80">
             <input
               type="checkbox"
               checked={config.showFooter}

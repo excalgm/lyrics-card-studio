@@ -3,6 +3,7 @@
 :root {
   --background: #09090b;
   --foreground: #f4f4f5;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @theme inline {
@@ -10,6 +11,12 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-manrope), "Manrope", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+html {
+  color-scheme: dark;
+  scrollbar-color: #27272a transparent;
+  scrollbar-width: thin;
 }
 
 html,
@@ -20,4 +27,69 @@ body {
 
 body {
   font-family: var(--font-manrope), "Manrope", Arial, sans-serif;
+}
+
+button,
+a,
+input,
+label,
+textarea {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dropdown-popover {
+  transform-origin: top center;
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+@starting-style {
+  .dropdown-popover {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+.panel-reveal {
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+
+@starting-style {
+  .panel-reveal {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.swatch-btn {
+  transition:
+    transform 150ms var(--ease-out),
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .swatch-btn:hover {
+    transform: scale(1.07);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropdown-popover,
+  .panel-reveal {
+    transition: opacity 120ms ease;
+    transform: none !important;
+  }
+
+  .swatch-btn,
+  .swatch-btn:hover,
+  [data-pressable],
+  [data-pressable]:active {
+    transform: none !important;
+    transition-property: background-color, border-color, color, opacity, box-shadow !important;
+  }
 }

@@ -3,12 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, Loader2, Link2, Music2, Search, X } from "lucide-react";
 import type { TrackMetadata, TrackSearchResponse } from "@/lib/types";
-import { getProxiedImageUrl, isSpotifyInput } from "@/lib/spotify-url";
+import {
+  getProxiedImageUrl,
+  isSpotifyInput,
+  isSpotifyMetadataTrack,
+} from "@/lib/spotify-url";
 
 interface TrackSearchBarProps {
   selectedTrack: TrackMetadata | null;
   onSelectTrack: (track: TrackMetadata) => void;
-  onModeChange?: (mode: "spotify" | "fallback") => void;
+  onClearTrack?: () => void;
 }
 
 function formatDuration(durationSec: number): string {
@@ -21,84 +25,85 @@ function formatDuration(durationSec: number): string {
 export function TrackSearchBar({
   selectedTrack,
   onSelectTrack,
-  onModeChange,
+  onClearTrack,
 }: TrackSearchBarProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<TrackMetadata[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [providerMode, setProviderMode] = useState<"spotify" | "fallback" | null>(
-    null
-  );
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const requestIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const onSelectTrackRef = useRef(onSelectTrack);
-  const onModeChangeRef = useRef(onModeChange);
 
   useEffect(() => {
     onSelectTrackRef.current = onSelectTrack;
-    onModeChangeRef.current = onModeChange;
-  }, [onSelectTrack, onModeChange]);
+  }, [onSelectTrack]);
 
-  const runSearch = useCallback(async (rawQuery: string, autoSelectSingle = false) => {
-    const trimmed = rawQuery.trim();
-    if (!trimmed) {
-      abortRef.current?.abort();
-      setResults([]);
-      setError(null);
-      setIsLoading(false);
-      return;
-    }
-
-    const requestId = ++requestIdRef.current;
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    setIsLoading(true);
-    setError(null);
-    setIsOpen(true);
-
-    try {
-      const response = await fetch(
-        `/api/tracks/search?q=${encodeURIComponent(trimmed)}`,
-        { signal: controller.signal }
-      );
-      const data = (await response.json()) as TrackSearchResponse;
-
-      if (requestId !== requestIdRef.current) return;
-
-      setProviderMode(data.mode);
-      onModeChangeRef.current?.(data.mode);
-
-      if (!response.ok || data.error) {
+  const runSearch = useCallback(
+    async (rawQuery: string, autoSelectSingle = false) => {
+      const trimmed = rawQuery.trim();
+      if (!trimmed) {
+        abortRef.current?.abort();
         setResults([]);
-        setError(data.error ?? "Could not find matching tracks.");
+        setError(null);
+        setIsLoading(false);
+        setHighlightedIndex(-1);
         return;
       }
 
-      setResults(data.tracks);
+      const requestId = ++requestIdRef.current;
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
 
-      if (autoSelectSingle && data.tracks.length === 1) {
-        onSelectTrackRef.current(data.tracks[0]);
-        setIsOpen(false);
-      } else if (data.tracks.length === 0) {
-        setError("No tracks found. Try another query or paste a Spotify link.");
+      setIsLoading(true);
+      setError(null);
+      setIsOpen(true);
+
+      try {
+        const response = await fetch(
+          `/api/tracks/search?q=${encodeURIComponent(trimmed)}`,
+          { signal: controller.signal }
+        );
+        const data = (await response.json()) as TrackSearchResponse;
+
+        if (requestId !== requestIdRef.current) return;
+
+        if (!response.ok || data.error) {
+          setResults([]);
+          setHighlightedIndex(-1);
+          setError(data.error ?? "Could not find matching tracks.");
+          return;
+        }
+
+        setResults(data.tracks);
+        setHighlightedIndex(data.tracks.length > 0 ? 0 : -1);
+
+        if (autoSelectSingle && data.tracks.length === 1) {
+          onSelectTrackRef.current(data.tracks[0]);
+          setIsOpen(false);
+          setHighlightedIndex(-1);
+        } else if (data.tracks.length === 0) {
+          setError("No tracks found. Try another query or paste a Spotify link.");
+        }
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return;
+        if (requestId !== requestIdRef.current) return;
+        setResults([]);
+        setHighlightedIndex(-1);
+        setError("Network error while searching for tracks.");
+      } finally {
+        if (requestId === requestIdRef.current) {
+          setIsLoading(false);
+        }
       }
-    } catch (err) {
-      if ((err as Error).name === "AbortError") return;
-      if (requestId !== requestIdRef.current) return;
-      setResults([]);
-      setError("Network error while searching for tracks.");
-    } finally {
-      if (requestId === requestIdRef.current) {
-        setIsLoading(false);
-      }
-    }
-  }, []);
+    },
+    []
+  );
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -133,6 +138,7 @@ export function TrackSearchBar({
     onSelectTrack(track);
     setIsOpen(false);
     setError(null);
+    setHighlightedIndex(-1);
   };
 
   const handleClear = () => {
@@ -141,43 +147,63 @@ export function TrackSearchBar({
     setResults([]);
     setError(null);
     setIsOpen(false);
+    setHighlightedIndex(-1);
   };
+
+  const isDropdownVisible = isOpen && (results.length > 0 || Boolean(error) || isLoading);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {
       setIsOpen(false);
-    } else if (event.key === "Enter" && query.trim()) {
+      setHighlightedIndex(-1);
+      return;
+    }
+
+    if (event.key === "ArrowDown" && results.length > 0) {
       event.preventDefault();
-      void runSearch(query, isSpotifyInput(query.trim()));
+      if (!isOpen) setIsOpen(true);
+      setHighlightedIndex((prev) => (prev + 1) % results.length);
+      return;
+    }
+
+    if (event.key === "ArrowUp" && results.length > 0) {
+      event.preventDefault();
+      if (!isOpen) setIsOpen(true);
+      setHighlightedIndex((prev) => (prev <= 0 ? results.length - 1 : prev - 1));
+      return;
+    }
+
+    if (event.key === "Enter") {
+      if (isOpen && highlightedIndex >= 0 && results[highlightedIndex]) {
+        event.preventDefault();
+        handleSelect(results[highlightedIndex]);
+      } else if (query.trim()) {
+        event.preventDefault();
+        void runSearch(query, isSpotifyInput(query.trim()));
+      }
     }
   };
 
   const looksLikeLink = isSpotifyInput(query);
+  const activeOptionId =
+    isDropdownVisible && highlightedIndex >= 0 && results[highlightedIndex]
+      ? `track-option-${results[highlightedIndex].id}`
+      : undefined;
 
   return (
     <div ref={containerRef} className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <label
-          htmlFor="track-search-input"
-          className="text-xs font-semibold uppercase tracking-wider text-zinc-400"
-        >
-          1. Find a Track
-        </label>
-        {providerMode && (
-          <span
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-              providerMode === "spotify"
-                ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30"
-                : "bg-amber-500/10 text-amber-300 ring-1 ring-amber-500/25"
-            }`}
-          >
-            {providerMode === "spotify" ? "Spotify API" : "Fallback (iTunes / oEmbed)"}
-          </span>
-        )}
-      </div>
+      <label
+        htmlFor="track-search-input"
+        className="block text-xs font-semibold uppercase tracking-wider text-zinc-400"
+      >
+        Track
+      </label>
 
       <div className="relative">
-        <div className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-zinc-400">
+        <div
+          className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-zinc-400"
+          aria-hidden="true"
+        >
           {isLoading ? (
             <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
           ) : looksLikeLink ? (
@@ -189,7 +215,14 @@ export function TrackSearchBar({
 
         <input
           id="track-search-input"
-          type="text"
+          name="track-query"
+          type="search"
+          role="combobox"
+          aria-expanded={isDropdownVisible}
+          aria-controls="track-search-listbox"
+          aria-autocomplete="list"
+          aria-activedescendant={activeOptionId}
+          spellCheck={false}
           value={query}
           onChange={(e) => {
             const nextValue = e.target.value;
@@ -200,61 +233,85 @@ export function TrackSearchBar({
               setError(null);
               setIsLoading(false);
               setIsOpen(false);
+              setHighlightedIndex(-1);
             }
           }}
           onFocus={() => {
             if (results.length > 0 || error) setIsOpen(true);
           }}
           onKeyDown={handleKeyDown}
-          placeholder="Search song or artist, or paste a Spotify link..."
+          placeholder="Search song or artist, or paste a Spotify link…"
           autoComplete="off"
-          className="w-full rounded-xl border border-zinc-700/80 bg-zinc-950/90 py-3 pl-10 pr-10 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500/70 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+          className="w-full rounded-xl border border-zinc-700/80 bg-zinc-950/90 py-3 pl-10 pr-10 text-sm text-zinc-100 placeholder:text-zinc-500 transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out)] focus-visible:border-emerald-500/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/25 [&::-webkit-search-cancel-button]:hidden"
         />
 
         {query && (
           <button
             type="button"
+            data-pressable
             onClick={handleClear}
             aria-label="Clear search"
-            className="absolute inset-y-0 right-2.5 flex items-center rounded-lg px-1.5 text-zinc-500 transition hover:text-zinc-200"
+            className="absolute inset-y-0 right-2.5 flex items-center rounded-lg px-1.5 text-zinc-500 transition-[transform,color] duration-150 ease-[var(--ease-out)] hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.94]"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
 
-        {isOpen && (results.length > 0 || error || isLoading) && (
-          <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-40 max-h-80 overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950/95 p-1.5 shadow-2xl backdrop-blur-lg">
+        {isDropdownVisible && (
+          <div
+            id="track-search-listbox"
+            role="listbox"
+            aria-label="Track search results"
+            className="dropdown-popover overscroll-contain absolute left-0 right-0 top-[calc(100%+8px)] z-40 max-h-80 overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950/95 p-1.5 shadow-2xl backdrop-blur-lg"
+          >
             {isLoading && results.length === 0 && (
               <div className="flex items-center gap-2 px-3 py-4 text-sm text-zinc-400">
-                <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+                <Loader2
+                  className="h-4 w-4 animate-spin text-emerald-400"
+                  aria-hidden="true"
+                />
                 <span>
-                  {looksLikeLink ? "Resolving Spotify link..." : "Searching tracks..."}
+                  {looksLikeLink ? "Resolving Spotify link…" : "Searching tracks…"}
                 </span>
               </div>
             )}
 
             {error && !isLoading && (
-              <div className="px-3 py-3 text-sm text-zinc-400">{error}</div>
+              <div role="status" className="px-3 py-3 text-sm text-zinc-400">
+                {error}
+              </div>
             )}
 
-            {results.map((track) => {
+            {results.map((track, idx) => {
               const duration = formatDuration(track.durationSec);
+              const isHighlighted = idx === highlightedIndex;
               return (
                 <button
                   key={track.id}
+                  id={`track-option-${track.id}`}
+                  role="option"
+                  aria-selected={isHighlighted}
                   type="button"
+                  onMouseEnter={() => setHighlightedIndex(idx)}
                   onClick={() => handleSelect(track)}
-                  className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition hover:bg-zinc-800/80"
+                  className={`flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-[background-color,color] duration-120 ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 ${
+                    isHighlighted ? "bg-zinc-800/90" : "hover:bg-zinc-800/70"
+                  }`}
                 >
                   {track.coverUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={getProxiedImageUrl(track.coverUrl)}
-                      alt={`${track.title} cover`}
-                      className="h-11 w-11 shrink-0 rounded-md object-cover bg-zinc-800"
+                      alt=""
+                      width={44}
+                      height={44}
+                      className="h-11 w-11 shrink-0 rounded-md bg-zinc-800 object-cover"
                     />
                   ) : (
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-zinc-800 text-zinc-500">
+                    <div
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-zinc-800 text-zinc-500"
+                      aria-hidden="true"
+                    >
                       <Music2 className="h-5 w-5" />
                     </div>
                   )}
@@ -288,10 +345,15 @@ export function TrackSearchBar({
             <img
               src={getProxiedImageUrl(selectedTrack.coverUrl)}
               alt={`${selectedTrack.title} album cover`}
-              className="h-14 w-14 shrink-0 rounded-lg object-cover shadow-md bg-zinc-800"
+              width={56}
+              height={56}
+              className="h-14 w-14 shrink-0 rounded-lg bg-zinc-800 object-cover shadow-md"
             />
           ) : (
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-zinc-400">
+            <div
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-zinc-400"
+              aria-hidden="true"
+            >
               <Music2 className="h-6 w-6" />
             </div>
           )}
@@ -316,18 +378,34 @@ export function TrackSearchBar({
           </div>
 
           <div className="flex shrink-0 flex-col items-end gap-1.5">
-            <span className="rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-zinc-400">
-              {selectedTrack.source}
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span
+                translate="no"
+                className="rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[10px] font-medium tracking-wide text-zinc-300"
+              >
+                {isSpotifyMetadataTrack(selectedTrack) ? "Spotify" : "iTunes"}
+              </span>
+              {onClearTrack && (
+                <button
+                  type="button"
+                  data-pressable
+                  onClick={onClearTrack}
+                  aria-label="Clear selected track"
+                  className="rounded-md p-1 text-zinc-500 transition-[transform,background-color,color] duration-150 ease-[var(--ease-out)] hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.94]"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
             {selectedTrack.spotifyUrl && (
               <a
                 href={selectedTrack.spotifyUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400 transition hover:text-emerald-300"
+                className="inline-flex items-center gap-1 rounded text-[11px] font-medium text-emerald-400 transition-colors duration-150 ease-[var(--ease-out)] hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80"
               >
                 <span>Open on Spotify</span>
-                <ExternalLink className="h-3 w-3" />
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </a>
             )}
           </div>

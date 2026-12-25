@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { Disc3, Loader2, Sparkles } from "lucide-react";
+import { Disc3, Loader2 } from "lucide-react";
 import type {
   CardConfig,
   PaletteSwatch,
@@ -36,21 +36,27 @@ const SAMPLE_QUERIES = [
 export function StudioWorkspace() {
   const [selectedTrack, setSelectedTrack] = useState<TrackMetadata | null>(null);
   const [selectedLines, setSelectedLines] = useState<string[]>([]);
-  const [providerMode, setProviderMode] = useState<"spotify" | "fallback" | null>(
-    null
-  );
   const [swatches, setSwatches] = useState<PaletteSwatch[]>(DEFAULT_SWATCHES);
   const [cardConfig, setCardConfig] = useState<CardConfig>(INITIAL_CONFIG);
   const [loadingSample, setLoadingSample] = useState<string | null>(null);
+  const [sampleError, setSampleError] = useState<string | null>(null);
 
   const selectedTrackIdRef = useRef<string | null>(null);
 
   const handleSelectTrack = useCallback((track: TrackMetadata) => {
+    setSampleError(null);
     if (selectedTrackIdRef.current !== track.id) {
       selectedTrackIdRef.current = track.id;
       setSelectedLines([]);
     }
     setSelectedTrack(track);
+  }, []);
+
+  const handleClearTrack = useCallback(() => {
+    selectedTrackIdRef.current = null;
+    setSelectedTrack(null);
+    setSelectedLines([]);
+    setSampleError(null);
   }, []);
 
   const handlePaletteExtracted = useCallback((nextSwatches: PaletteSwatch[]) => {
@@ -67,21 +73,32 @@ export function StudioWorkspace() {
 
   const handleLoadSample = async (query: string) => {
     setLoadingSample(query);
+    setSampleError(null);
     try {
       const response = await fetch(
         `/api/tracks/search?q=${encodeURIComponent(query)}`
       );
       const data = (await response.json()) as TrackSearchResponse;
-      setProviderMode(data.mode);
-      if (response.ok && data.tracks.length > 0) {
-        handleSelectTrack(data.tracks[0]);
+      if (!response.ok || data.error || data.tracks.length === 0) {
+        setSampleError(
+          data.error ?? "Could not load that sample track. Please try searching manually."
+        );
+        return;
       }
+      handleSelectTrack(data.tracks[0]);
     } catch (error) {
       console.error("Sample track load error:", error);
+      setSampleError("Network error while loading sample track. Please try again.");
     } finally {
       setLoadingSample(null);
     }
   };
+
+  const activeSourceLabel = selectedTrack
+    ? isSpotifyMetadataTrack(selectedTrack)
+      ? "Spotify"
+      : "iTunes"
+    : null;
 
   return (
     <div className="flex min-h-screen flex-col bg-[#09090b] text-zinc-100">
@@ -89,43 +106,50 @@ export function StudioWorkspace() {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
-              <Disc3 className="h-5 w-5" />
+              <Disc3 className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
               <h1 className="text-sm font-bold tracking-tight text-zinc-100 sm:text-base">
                 Lyrics Card Studio
               </h1>
               <p className="text-xs text-zinc-400">
-                Spotify-style cards without the 5-line limit
+                <span translate="no">Spotify</span>-style cards without the 5-line limit
               </p>
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900/90 px-3 py-1 text-xs font-medium text-zinc-300">
-            <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
-            <span>
-              {providerMode === "spotify"
-                ? "Spotify API"
-                : providerMode === "fallback"
-                  ? "Fallback Mode"
-                  : "Studio Ready"}
+          {activeSourceLabel && (
+            <span
+              translate="no"
+              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900/90 px-3 py-1 text-xs font-medium text-zinc-300"
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  activeSourceLabel === "Spotify" ? "bg-emerald-400" : "bg-sky-400"
+                }`}
+                aria-hidden="true"
+              />
+              {activeSourceLabel}
             </span>
-          </div>
+          )}
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <main
+        id="main-content"
+        className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8"
+      >
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
           <section className="space-y-6 lg:col-span-6">
             <div className="space-y-4 rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-5 sm:p-6">
               <TrackSearchBar
                 selectedTrack={selectedTrack}
                 onSelectTrack={handleSelectTrack}
-                onModeChange={setProviderMode}
+                onClearTrack={handleClearTrack}
               />
 
               {!selectedTrack && (
-                <div className="space-y-2 border-t border-zinc-800/70 pt-3">
+                <div className="space-y-2.5 border-t border-zinc-800/70 pt-3.5">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
                     Try a sample track
                   </p>
@@ -136,41 +160,52 @@ export function StudioWorkspace() {
                         <button
                           key={sample.query}
                           type="button"
+                          data-pressable
                           disabled={loadingSample !== null}
                           onClick={() => handleLoadSample(sample.query)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-950/80 px-3 py-1 text-xs text-zinc-300 transition hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-emerald-200 disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-950/80 px-3 py-1.5 text-xs text-zinc-300 transition-[transform,background-color,border-color,color] duration-150 ease-[var(--ease-out)] hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.97] disabled:opacity-50"
                         >
                           {isBusy && (
-                            <Loader2 className="h-3 w-3 animate-spin text-emerald-400" />
+                            <Loader2
+                              className="h-3 w-3 animate-spin text-emerald-400"
+                              aria-hidden="true"
+                            />
                           )}
                           <span>{sample.label}</span>
                         </button>
                       );
                     })}
                   </div>
+                  {sampleError && (
+                    <p role="alert" className="text-xs text-amber-300">
+                      {sampleError}
+                    </p>
+                  )}
                 </div>
               )}
             </div>
 
-            <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-5 sm:p-6">
-              <LyricsSelector
-                key={selectedTrack?.id ?? "empty"}
-                track={selectedTrack}
-                selectedLines={selectedLines}
-                onSelectedLinesChange={setSelectedLines}
-              />
-            </div>
+            {selectedTrack && (
+              <>
+                <div className="panel-reveal rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-5 sm:p-6">
+                  <LyricsSelector
+                    key={selectedTrack.id}
+                    track={selectedTrack}
+                    selectedLines={selectedLines}
+                    onSelectedLinesChange={setSelectedLines}
+                  />
+                </div>
 
-            <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-5 sm:p-6">
-              <StyleControls
-                swatches={swatches}
-                config={cardConfig}
-                onChange={setCardConfig}
-                isSpotifyMetadata={
-                  selectedTrack ? isSpotifyMetadataTrack(selectedTrack) : false
-                }
-              />
-            </div>
+                <div className="panel-reveal rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-5 sm:p-6">
+                  <StyleControls
+                    swatches={swatches}
+                    config={cardConfig}
+                    onChange={setCardConfig}
+                    isSpotifyMetadata={isSpotifyMetadataTrack(selectedTrack)}
+                  />
+                </div>
+              </>
+            )}
           </section>
 
           <aside className="lg:sticky lg:top-24 lg:col-span-6">
@@ -187,9 +222,16 @@ export function StudioWorkspace() {
       <footer className="border-t border-zinc-800/70 bg-[#09090b]">
         <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-5 text-center text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left lg:px-8">
           <p>
-            Spotify and the Spotify logo are registered trademarks of Spotify AB. All rights to the Spotify watermark belong to Spotify AB. This project is an independent tool and is not affiliated with Spotify.
+            <span translate="no">Spotify</span> and the{" "}
+            <span translate="no">Spotify</span> logo are registered trademarks of{" "}
+            <span translate="no">Spotify AB</span>. All rights to the{" "}
+            <span translate="no">Spotify</span> watermark belong to{" "}
+            <span translate="no">Spotify AB</span>. This project is an independent
+            tool and is not affiliated with <span translate="no">Spotify</span>.
           </p>
-          <p className="shrink-0">Lyrics are provided by LRCLIB.</p>
+          <p className="shrink-0">
+            Lyrics are provided by <span translate="no">LRCLIB</span>.
+          </p>
         </div>
       </footer>
     </div>
