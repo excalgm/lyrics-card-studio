@@ -10,6 +10,7 @@ A web application for generating Spotify-style shareable lyrics cards without th
 - **Automatic lyrics fetching**: Fetches plain and synced lyrics via [LRCLIB](https://lrclib.net) (stripping LRC timestamps automatically).
 - **Cover-derived color palettes**: Extracts dominant and accent colors from album artwork with WCAG 2.1 contrast-aware text color selection.
 - **WYSIWYG Canvas rendering & export**: Renders previews and exports from the same HTML5 Canvas 2D renderer (`Auto`, `1:1`, `9:16`, `16:9`) with PNG download and clipboard copy.
+- **One-click sample tracks**: Includes built-in English and Cyrillic sample chips so you can preview the generator immediately.
 
 ## Tech Stack
 

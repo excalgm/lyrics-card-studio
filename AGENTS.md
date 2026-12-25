@@ -52,7 +52,7 @@ Copy `.env.example` to `.env.local`. Both variables are optional:
 
 Without these variables, the backend automatically operates in fallback mode (iTunes Search API + Spotify oEmbed). Never expose `SPOTIFY_CLIENT_SECRET` to client components.
 
-## Planned Directory Layout
+## Directory Layout
 
 ```text
 src/
@@ -64,8 +64,9 @@ src/
       image-proxy/route.ts      # SSRF-safe cover art proxy for Canvas CORS
     globals.css                 # Tailwind v4 styles & dark studio baseline
     layout.tsx                  # Root layout with Manrope font (latin + cyrillic)
-    page.tsx                    # Main two-column workspace
+    page.tsx                    # Entry page mounting StudioWorkspace
   components/
+    StudioWorkspace.tsx         # Main two-column workspace & state orchestration
     TrackSearchBar.tsx          # Search input + Spotify link paste handler
     LyricsSelector.tsx          # Unlimited multi-line selector & inline editor
     StyleControls.tsx           # Aspect ratio, palette swatches, typography controls
@@ -82,7 +83,11 @@ src/
       spotify.ts                # Spotify Client Credentials client + token cache
       itunes.ts                 # iTunes Search API & Spotify oEmbed fallback
       lyrics.ts                 # LRCLIB HTTP client
-    __tests__/                  # Vitest unit tests
+    __tests__/
+      colors.test.ts            # Contrast & palette extraction tests
+      layout.test.ts            # Word wrapping & auto-scaling layout tests
+      lyrics-parser.test.ts     # LRC stripping & title cleanup tests
+      spotify-url.test.ts       # Spotify URL/URI parsing & SSRF guard tests
 ```
 
 ## Key Architectural Decisions
@@ -91,3 +96,5 @@ src/
 - **Hashed Google Font handling**: `next/font/google` generates a hashed CSS font-family name. Always resolve the active font via `getComputedStyle(document.body).fontFamily` after awaiting `document.fonts.ready` before setting `ctx.font` in Canvas.
 - **Image proxy SSRF protection**: `/api/image-proxy` must always validate URLs through `isSupportedArtworkUrl()` (`https:` only, no credentials/ports, allowlisted hosts: `*.scdn.co`, `*.spotifycdn.com`, `*.mzstatic.com`), verify `image/*` content type, and enforce a 5 MB limit.
 - **No official Spotify lyrics API**: Spotify Web API does not expose lyrics. Fetch metadata/covers via Spotify (or iTunes/oEmbed fallback) and lyrics via LRCLIB (`https://lrclib.net`), with manual editing as a fallback.
+- **Next.js 16 `cacheComponents: true`**: Data fetching is dynamic by default. Do not export `runtime` or `dynamic` route segment configs in API route handlers.
+- **React 19 effect hygiene**: Keep callback props used in debounced search effects inside refs (`onSelectTrackRef`, `onModeChangeRef`) and key `LyricsSelector` by `track.id` to avoid cascading renders or accidental re-fetches.
