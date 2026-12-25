@@ -35,6 +35,13 @@ export function TrackSearchBar({
   const containerRef = useRef<HTMLDivElement>(null);
   const requestIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
+  const onSelectTrackRef = useRef(onSelectTrack);
+  const onModeChangeRef = useRef(onModeChange);
+
+  useEffect(() => {
+    onSelectTrackRef.current = onSelectTrack;
+    onModeChangeRef.current = onModeChange;
+  }, [onSelectTrack, onModeChange]);
 
   const runSearch = useCallback(async (rawQuery: string, autoSelectSingle = false) => {
     const trimmed = rawQuery.trim();
@@ -65,7 +72,7 @@ export function TrackSearchBar({
       if (requestId !== requestIdRef.current) return;
 
       setProviderMode(data.mode);
-      onModeChange?.(data.mode);
+      onModeChangeRef.current?.(data.mode);
 
       if (!response.ok || data.error) {
         setResults([]);
@@ -76,7 +83,7 @@ export function TrackSearchBar({
       setResults(data.tracks);
 
       if (autoSelectSingle && data.tracks.length === 1) {
-        onSelectTrack(data.tracks[0]);
+        onSelectTrackRef.current(data.tracks[0]);
         setIsOpen(false);
       } else if (data.tracks.length === 0) {
         setError("No tracks found. Try another query or paste a Spotify link.");
@@ -91,7 +98,7 @@ export function TrackSearchBar({
         setIsLoading(false);
       }
     }
-  }, [onModeChange, onSelectTrack]);
+  }, []);
 
   useEffect(() => {
     const trimmed = query.trim();

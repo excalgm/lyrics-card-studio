@@ -1,15 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Disc3, Sparkles } from "lucide-react";
 import type { TrackMetadata } from "@/lib/types";
 import { TrackSearchBar } from "@/components/TrackSearchBar";
+import { LyricsSelector } from "@/components/LyricsSelector";
 
 export function StudioWorkspace() {
   const [selectedTrack, setSelectedTrack] = useState<TrackMetadata | null>(null);
+  const [selectedLines, setSelectedLines] = useState<string[]>([]);
   const [providerMode, setProviderMode] = useState<"spotify" | "fallback" | null>(
     null
   );
+
+  const selectedTrackIdRef = useRef<string | null>(null);
+
+  const handleSelectTrack = useCallback((track: TrackMetadata) => {
+    if (selectedTrackIdRef.current !== track.id) {
+      selectedTrackIdRef.current = track.id;
+      setSelectedLines([]);
+    }
+    setSelectedTrack(track);
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#09090b] text-zinc-100">
@@ -48,18 +60,18 @@ export function StudioWorkspace() {
             <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-5 sm:p-6">
               <TrackSearchBar
                 selectedTrack={selectedTrack}
-                onSelectTrack={setSelectedTrack}
+                onSelectTrack={handleSelectTrack}
                 onModeChange={setProviderMode}
               />
             </div>
 
             <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-5 sm:p-6">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                2. Lyrics Selector
-              </h2>
-              <p className="mt-2 text-sm text-zinc-500">
-                Coming next: LRCLIB automatic lyrics fetching, unlimited line selection, and manual editing.
-              </p>
+              <LyricsSelector
+                key={selectedTrack?.id ?? "empty"}
+                track={selectedTrack}
+                selectedLines={selectedLines}
+                onSelectedLinesChange={setSelectedLines}
+              />
             </div>
           </section>
 
@@ -71,11 +83,19 @@ export function StudioWorkspace() {
               <h2 className="mt-4 text-base font-semibold text-zinc-200">
                 {selectedTrack ? selectedTrack.title : "Live Canvas Preview"}
               </h2>
-              <p className="mt-1 max-w-sm text-sm text-zinc-400">
-                {selectedTrack
-                  ? `Ready to generate a card for ${selectedTrack.artists.join(", ")}.`
-                  : "Search for a song or paste a Spotify link to generate a high-resolution lyrics card."}
-              </p>
+              {selectedLines.length > 0 ? (
+                <div className="mt-4 max-w-md space-y-1 text-left text-sm font-semibold text-zinc-200">
+                  {selectedLines.map((line, idx) => (
+                    <p key={idx}>{line}</p>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-1 max-w-sm text-sm text-zinc-400">
+                  {selectedTrack
+                    ? `Select lines from ${selectedTrack.artists.join(", ")} to preview them.`
+                    : "Search for a song or paste a Spotify link to generate a high-resolution lyrics card."}
+                </p>
+              )}
             </div>
           </aside>
         </div>

@@ -1,0 +1,44 @@
+import { NextRequest, NextResponse } from "next/server";
+import type { LyricsResult } from "@/lib/types";
+import { fetchLyricsFromLrclib } from "@/lib/server/lyrics";
+
+export async function GET(request: NextRequest) {
+  const searchParams = request.nextUrl.searchParams;
+  const artist = searchParams.get("artist")?.trim() ?? "";
+  const track = searchParams.get("track")?.trim() ?? "";
+  const album = searchParams.get("album")?.trim() ?? "";
+  const durationRaw = searchParams.get("duration");
+  const duration = durationRaw ? Number(durationRaw) : undefined;
+
+  if (!artist || !track) {
+    return NextResponse.json(
+      { error: "Both 'artist' and 'track' query parameters are required." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const result = await fetchLyricsFromLrclib({
+      artist,
+      track,
+      album: album || undefined,
+      duration: Number.isFinite(duration) ? duration : undefined,
+    });
+
+    return NextResponse.json<LyricsResult>(result);
+  } catch (error) {
+    console.error("Lyrics lookup error:", error);
+    return NextResponse.json(
+      {
+        lines: [],
+        plainLyrics: "",
+        instrumental: false,
+        found: false,
+        source: "lrclib",
+        synced: false,
+        error: "Failed to reach lyrics provider. You can still paste lyrics manually.",
+      },
+      { status: 502 }
+    );
+  }
+}
