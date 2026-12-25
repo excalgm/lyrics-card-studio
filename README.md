@@ -4,6 +4,8 @@
 
 A web application for generating Spotify-style shareable lyrics cards without the 5-line limit, with automatic cover-art palette extraction, flexible aspect ratios, inline editing, and high-resolution PNG export.
 
+![Screenshot of this app](./assets/screenshot-1.png)
+
 ## Features
 
 - **No 5-line limit**: Select any number of lines (click or `Shift + click` for ranges) or edit lyrics manually.
