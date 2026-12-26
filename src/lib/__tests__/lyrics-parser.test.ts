@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildGeniusSearchUrl,
   cleanTrackTitleForSearch,
   normalizeLyricsLines,
   parseLyricsToLines,
@@ -64,5 +65,57 @@ describe("cleanTrackTitleForSearch", () => {
     expect(
       cleanTrackTitleForSearch("Midnight City - Radio Edit")
     ).toBe("Midnight City");
+  });
+});
+
+describe("buildGeniusSearchUrl", () => {
+  it("builds a search URL with primary artist and cleaned title", () => {
+    const result = buildGeniusSearchUrl({
+      artist: "Daft Punk",
+      title: "Instant Crush (feat. Julian Casablancas)",
+    });
+
+    expect(result).not.toBeNull();
+    const url = new URL(result!);
+    expect(url.origin).toBe("https://genius.com");
+    expect(url.pathname).toBe("/search");
+    expect(url.searchParams.get("q")).toBe("Daft Punk Instant Crush");
+  });
+
+  it("handles Cyrillic artist and title cleanly", () => {
+    const result = buildGeniusSearchUrl({
+      artist: "Кино",
+      title: "Группа крови (Remastered 2019)",
+    });
+
+    expect(result).not.toBeNull();
+    const url = new URL(result!);
+    expect(url.origin).toBe("https://genius.com");
+    expect(url.pathname).toBe("/search");
+    expect(url.searchParams.get("q")).toBe("Кино Группа крови");
+  });
+
+  it("falls back to title only when artist is missing or blank", () => {
+    const missing = buildGeniusSearchUrl({ title: "Club 2027" });
+    const blank = buildGeniusSearchUrl({ artist: "   ", title: "Club 2027" });
+
+    expect(new URL(missing!).searchParams.get("q")).toBe("Club 2027");
+    expect(new URL(blank!).searchParams.get("q")).toBe("Club 2027");
+  });
+
+  it("falls back to raw trimmed title if cleaning strips everything", () => {
+    const result = buildGeniusSearchUrl({
+      artist: "Artist",
+      title: "  (Remastered 2020)  ",
+    });
+
+    expect(new URL(result!).searchParams.get("q")).toBe(
+      "Artist (Remastered 2020)"
+    );
+  });
+
+  it("returns null when both artist and title are blank", () => {
+    expect(buildGeniusSearchUrl({ artist: "   ", title: "   " })).toBeNull();
+    expect(buildGeniusSearchUrl({ title: "" })).toBeNull();
   });
 });

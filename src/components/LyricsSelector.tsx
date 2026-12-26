@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Edit3, Loader2, Music, RotateCcw, Save, X } from "lucide-react";
+import { Check, Edit3, ExternalLink, Loader2, Music, RotateCcw, Save, X } from "lucide-react";
 import type { LyricsResult, TrackMetadata } from "@/lib/types";
-import { normalizeLyricsLines } from "@/lib/lyrics-parser";
+import { buildGeniusSearchUrl, normalizeLyricsLines } from "@/lib/lyrics-parser";
 
 interface LyricsSelectorProps {
   track: TrackMetadata;
@@ -26,6 +26,10 @@ export function LyricsSelector({
   const [draftText, setDraftText] = useState("");
   const lastClickedRef = useRef<number | null>(null);
   const fetchAbortRef = useRef<AbortController | null>(null);
+  const geniusSearchUrl = buildGeniusSearchUrl({
+    artist: track.artists[0],
+    title: track.title,
+  });
 
   const applySelection = (nextIndices: number[], sourceLines: string[]) => {
     const uniqueSorted = [...new Set(nextIndices)]
@@ -322,15 +326,35 @@ export function LyricsSelector({
                 : (statusMessage ?? "No lyrics available yet.")}
             </span>
           </div>
-          <button
-            type="button"
-            data-pressable
-            onClick={handleStartEditing}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/30 transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-emerald-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.97]"
-          >
-            <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-            Paste lyrics manually
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-pressable
+              onClick={handleStartEditing}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/30 transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-emerald-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.97]"
+            >
+              <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+              Paste lyrics manually
+            </button>
+            {geniusSearchUrl && (
+              <a
+                href={geniusSearchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-pressable
+                aria-label={`Find "${track.title}" on Genius (opens in a new tab)`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800/80 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hover:bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.97]"
+              >
+                <span>
+                  Find on <span translate="no">Genius</span>
+                </span>
+                <ExternalLink
+                  className="h-3.5 w-3.5 text-zinc-400"
+                  aria-hidden="true"
+                />
+              </a>
+            )}
+          </div>
         </div>
       ) : (
         <div className="space-y-2">

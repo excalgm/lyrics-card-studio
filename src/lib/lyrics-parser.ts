@@ -61,3 +61,25 @@ export function cleanTrackTitleForSearch(title: string): string {
     .replace(/\s*-\s*(?:remaster(?:ed)?\s*\d*|radio edit|single version).*$/i, "")
     .trim();
 }
+
+/**
+ * Builds a Genius web search URL for a track using the primary artist and
+ * cleaned track title (stripping feat./remastered suffixes for cleaner hits).
+ */
+export function buildGeniusSearchUrl(params: {
+  artist?: string;
+  title: string;
+}): string | null {
+  const artist = params.artist?.trim() ?? "";
+  const rawTitle = params.title.trim();
+  const cleanedTitle = cleanTrackTitleForSearch(rawTitle) || rawTitle;
+  const query = [artist, cleanedTitle].filter(Boolean).join(" ").trim();
+
+  if (!query) {
+    return null;
+  }
+
+  const url = new URL("https://genius.com/search");
+  url.searchParams.set("q", query);
+  return url.toString();
+}
