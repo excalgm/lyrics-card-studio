@@ -19,11 +19,9 @@ export interface TrackSearchResponse {
 
 export interface LyricsResult {
   lines: string[];
-  plainLyrics: string;
   instrumental: boolean;
   found: boolean;
   source: "lrclib" | "manual";
-  synced: boolean;
 }
 
 export type CardAspectRatio = "auto" | "1:1" | "9:16" | "16:9";

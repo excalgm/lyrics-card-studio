@@ -78,26 +78,22 @@ function toLyricsResult(record: LrclibRecord | null): LyricsResult | null {
   if (record.instrumental) {
     return {
       lines: [],
-      plainLyrics: "",
       instrumental: true,
       found: true,
       source: "lrclib",
-      synced: false,
     };
   }
 
-  const parsed = parseLyricsToLines(record.plainLyrics, record.syncedLyrics);
-  if (parsed.lines.length === 0) {
+  const lines = parseLyricsToLines(record.plainLyrics, record.syncedLyrics);
+  if (lines.length === 0) {
     return null;
   }
 
   return {
-    lines: parsed.lines,
-    plainLyrics: parsed.plainLyrics,
+    lines,
     instrumental: false,
     found: true,
     source: "lrclib",
-    synced: parsed.synced,
   };
 }
 
@@ -124,14 +120,25 @@ function pickBestCandidate(
   return [...pool].sort((a, b) => {
     const aHasPlain = a.plainLyrics?.trim() ? 0 : 1;
     const bHasPlain = b.plainLyrics?.trim() ? 0 : 1;
-    const aDiff = Math.abs((a.duration ?? targetDuration) - targetDuration);
-    const bDiff = Math.abs((b.duration ?? targetDuration) - targetDuration);
+    const aDiff =
+      a.duration != null
+        ? Math.abs(a.duration - targetDuration)
+        : Number.POSITIVE_INFINITY;
+    const bDiff =
+      b.duration != null
+        ? Math.abs(b.duration - targetDuration)
+        : Number.POSITIVE_INFINITY;
 
     // Strongly prefer tracks within 5s duration match, then prefer plain lyrics.
-    if (Math.abs(aDiff - bDiff) > 5) {
+    if (
+      aDiff !== bDiff &&
+      (!Number.isFinite(aDiff) ||
+        !Number.isFinite(bDiff) ||
+        Math.abs(aDiff - bDiff) > 5)
+    ) {
       return aDiff - bDiff;
     }
-    return aHasPlain - bHasPlain || aDiff - bDiff;
+    return aHasPlain - bHasPlain || (aDiff === bDiff ? 0 : aDiff - bDiff);
   })[0];
 }
 
@@ -141,6 +148,7 @@ function pickBestCandidate(
  */
 export async function fetchLyricsFromLrclib(params: {
   artist: string;
+  primaryArtist?: string;
   track: string;
   album?: string;
   duration?: number;
@@ -148,15 +156,15 @@ export async function fetchLyricsFromLrclib(params: {
   const artist = params.artist.trim();
   const track = params.track.trim();
   const cleanedTitle = cleanTrackTitleForSearch(track);
-  const primaryArtist = artist.split(/[,&]/)[0]?.trim() || artist;
+  const primaryArtist = params.primaryArtist?.trim() || artist;
 
-  // 1. Exact lookup with original metadata.
+  // 1. Exact lookup with original metadata (throws on 5xx/429/timeout to fail fast).
   const exact = await fetchExactLyrics({
     artist,
     track,
     album: params.album,
     duration: params.duration,
-  }).catch(() => null);
+  });
   const exactResult = toLyricsResult(exact);
   if (exactResult) return exactResult;
 
@@ -166,7 +174,7 @@ export async function fetchLyricsFromLrclib(params: {
       artist: primaryArtist,
       track: cleanedTitle,
       duration: params.duration,
-    }).catch(() => null);
+    });
     const cleanedResult = toLyricsResult(cleanedExact);
     if (cleanedResult) return cleanedResult;
   }
@@ -180,10 +188,8 @@ export async function fetchLyricsFromLrclib(params: {
 
   return {
     lines: [],
-    plainLyrics: "",
     instrumental: false,
     found: false,
     source: "lrclib",
-    synced: false,
   };
 }

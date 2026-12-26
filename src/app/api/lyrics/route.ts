@@ -6,6 +6,7 @@ import { fetchLyricsCached } from "@/lib/server/cached-api";
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const artist = searchParams.get("artist")?.trim() ?? "";
+  const primaryArtist = searchParams.get("primaryArtist")?.trim() ?? "";
   const track = searchParams.get("track")?.trim() ?? "";
   const album = searchParams.get("album")?.trim() ?? "";
   const durationRaw = searchParams.get("duration");
@@ -24,6 +25,7 @@ export async function GET(request: NextRequest) {
   try {
     const result = await fetchLyricsCached({
       artist,
+      primaryArtist: primaryArtist || undefined,
       track,
       album: album || undefined,
       duration: Number.isFinite(duration) ? duration : undefined,
@@ -41,11 +43,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         lines: [],
-        plainLyrics: "",
         instrumental: false,
         found: false,
         source: "lrclib",
-        synced: false,
         error: "Failed to reach lyrics provider. You can still paste lyrics manually.",
       },
       {

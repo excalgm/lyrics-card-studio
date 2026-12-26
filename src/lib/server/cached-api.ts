@@ -111,6 +111,7 @@ export async function resolveSpotifyTrackViaOembedCached(
 
 async function fetchLyricsRemote(
   artist: string,
+  primaryArtist: string,
   track: string,
   album: string,
   duration: number
@@ -118,6 +119,7 @@ async function fetchLyricsRemote(
   "use cache: remote";
   const result = await fetchLyricsFromLrclib({
     artist,
+    primaryArtist: primaryArtist || undefined,
     track,
     album: album || undefined,
     duration: duration > 0 ? duration : undefined,
@@ -132,6 +134,7 @@ async function fetchLyricsRemote(
 
 export async function fetchLyricsCached(params: {
   artist: string;
+  primaryArtist?: string;
   track: string;
   album?: string;
   duration?: number;
@@ -139,6 +142,7 @@ export async function fetchLyricsCached(params: {
   const normalized = normalizeLyricsLookup(params);
   return fetchLyricsRemote(
     normalized.artist,
+    normalized.primaryArtist,
     normalized.track,
     normalized.album,
     normalized.duration

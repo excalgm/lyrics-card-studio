@@ -44,6 +44,9 @@ export function LyricsSelector({
           artist: track.artists.join(", "),
           track: track.title,
         });
+        if (track.artists.length > 1 && track.artists[0]) {
+          params.set("primaryArtist", track.artists[0]);
+        }
         if (track.album) params.set("album", track.album);
         if (track.durationSec > 0) params.set("duration", String(track.durationSec));
 

@@ -29,6 +29,7 @@ export const CACHE_CONTROL = {
 
 export interface NormalizedLyricsLookup {
   artist: string;
+  primaryArtist: string;
   track: string;
   album: string;
   duration: number;
@@ -66,6 +67,7 @@ export function normalizeShortUrl(shortUrl: string): string {
  */
 export function normalizeLyricsLookup(params: {
   artist: string;
+  primaryArtist?: string;
   track: string;
   album?: string;
   duration?: number;
@@ -79,6 +81,7 @@ export function normalizeLyricsLookup(params: {
 
   return {
     artist: normalizeSearchQuery(params.artist),
+    primaryArtist: normalizeSearchQuery(params.primaryArtist ?? ""),
     track: normalizeSearchQuery(params.track),
     album: normalizeSearchQuery(params.album ?? ""),
     duration,

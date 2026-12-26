@@ -49,12 +49,14 @@ describe("normalizeLyricsLookup", () => {
     expect(
       normalizeLyricsLookup({
         artist: "  Daft  Punk ",
+        primaryArtist: "  Daft Punk ",
         track: "Instant  Crush",
         album: " Random  Access Memories ",
         duration: 337.6,
       })
     ).toEqual({
       artist: "daft punk",
+      primaryArtist: "daft punk",
       track: "instant crush",
       album: "random access memories",
       duration: 338,

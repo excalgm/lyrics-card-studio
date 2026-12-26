@@ -36,11 +36,7 @@ describe("parseLyricsToLines", () => {
       "[00:01.00] Synced one\n[00:02.00] Synced two"
     );
 
-    expect(result).toEqual({
-      lines: ["Line one", "Line two"],
-      plainLyrics: "Line one\nLine two",
-      synced: false,
-    });
+    expect(result).toEqual(["Line one", "Line two"]);
   });
 
   it("falls back to timestamp-stripped syncedLyrics when plainLyrics is absent", () => {
@@ -49,19 +45,11 @@ describe("parseLyricsToLines", () => {
       "[00:01.00] Synced one\n[00:04.25] Synced two"
     );
 
-    expect(result).toEqual({
-      lines: ["Synced one", "Synced two"],
-      plainLyrics: "Synced one\nSynced two",
-      synced: true,
-    });
+    expect(result).toEqual(["Synced one", "Synced two"]);
   });
 
-  it("returns empty lines when neither source is available", () => {
-    expect(parseLyricsToLines(null, null)).toEqual({
-      lines: [],
-      plainLyrics: "",
-      synced: false,
-    });
+  it("returns empty array when neither source is available", () => {
+    expect(parseLyricsToLines(null, null)).toEqual([]);
   });
 });
 

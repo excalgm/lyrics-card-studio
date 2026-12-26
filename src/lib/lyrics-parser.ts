@@ -31,16 +31,12 @@ export function normalizeLyricsLines(rawText: string): string[] {
 export function parseLyricsToLines(
   plainLyrics?: string | null,
   syncedLyrics?: string | null
-): { lines: string[]; plainLyrics: string; synced: boolean } {
+): string[] {
   const trimmedPlain = plainLyrics?.replace(/\r\n?/g, "\n").trim() ?? "";
   if (trimmedPlain) {
     const lines = normalizeLyricsLines(trimmedPlain);
     if (lines.length > 0) {
-      return {
-        lines,
-        plainLyrics: lines.join("\n"),
-        synced: false,
-      };
+      return lines;
     }
   }
 
@@ -49,19 +45,11 @@ export function parseLyricsToLines(
     const stripped = stripLrcTimestamps(trimmedSynced);
     const lines = normalizeLyricsLines(stripped);
     if (lines.length > 0) {
-      return {
-        lines,
-        plainLyrics: lines.join("\n"),
-        synced: true,
-      };
+      return lines;
     }
   }
 
-  return {
-    lines: [],
-    plainLyrics: "",
-    synced: false,
-  };
+  return [];
 }
 
 /**
