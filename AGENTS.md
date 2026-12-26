@@ -80,11 +80,16 @@ src/
       layout.ts                 # Word wrapping & aspect-ratio layout math
       renderer.ts               # Deterministic HTML5 Canvas 2D renderer
     server/
+      cache-policy.ts           # Shared cacheLife profiles, Cache-Control headers, key normalizers
+      cached-api.ts             # Next.js 'use cache: remote' wrappers for upstream APIs
+      image-cache.ts            # Byte-bounded in-memory LRU cache with in-flight coalescing
       spotify.ts                # Spotify Client Credentials client + token cache
       itunes.ts                 # iTunes Search API & Spotify oEmbed fallback
       lyrics.ts                 # LRCLIB HTTP client
     __tests__/
+      cache-policy.test.ts      # Cache policy & key normalization tests
       colors.test.ts            # Contrast & palette extraction tests
+      image-cache.test.ts       # Bounded LRU & request coalescing tests
       layout.test.ts            # Word wrapping & auto-scaling layout tests
       lyrics-parser.test.ts     # LRC stripping & title cleanup tests
       spotify-url.test.ts       # Spotify URL/URI parsing & SSRF guard tests
@@ -97,4 +102,5 @@ src/
 - **Image proxy SSRF protection**: `/api/image-proxy` must always validate URLs through `isSupportedArtworkUrl()` (`https:` only, no credentials/ports, allowlisted hosts: `*.scdn.co`, `*.spotifycdn.com`, `*.mzstatic.com`), verify `image/*` content type, and enforce a 5 MB limit.
 - **No official Spotify lyrics API**: Spotify Web API does not expose lyrics. Fetch metadata/covers via Spotify (or iTunes/oEmbed fallback) and lyrics via LRCLIB (`https://lrclib.net`), with manual editing as a fallback.
 - **Next.js 16 `cacheComponents: true`**: Data fetching is dynamic by default. Do not export `runtime` or `dynamic` route segment configs in API route handlers.
+- **Multi-layer server-side caching**: Upstream JSON lookups (`search`, `resolve`, `lyrics`) go through `'use cache: remote'` wrappers in `src/lib/server/cached-api.ts` with normalized keys and conditional `cacheLife` profiles from `cache-policy.ts` (Vercel uses shared Runtime Cache; self-hosted Node.js falls back to Next.js's built-in 50 MB LRU). GET routes emit CDN-friendly `Cache-Control` headers (`s-maxage` + `stale-while-revalidate`; `no-store` on errors). `/api/image-proxy` uses a separate byte-bounded in-memory LRU (`image-cache.ts`, 20 MB total / 1 MB per entry) with in-flight request coalescing plus 7-day CDN caching (`s-maxage=604800, immutable`).
 - **React 19 effect hygiene**: Keep callback props used in debounced search effects inside refs (`onSelectTrackRef`, `onModeChangeRef`) and key `LyricsSelector` by `track.id` to avoid cascading renders or accidental re-fetches.

@@ -130,7 +130,6 @@ export async function searchSpotifyTracks(query: string): Promise<TrackMetadata[
     headers: {
       Authorization: `Bearer ${token}`,
     },
-    cache: "no-store",
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
 
@@ -153,7 +152,6 @@ export async function getSpotifyTrackById(trackId: string): Promise<TrackMetadat
       headers: {
         Authorization: `Bearer ${token}`,
       },
-      cache: "no-store",
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     }
   );
@@ -185,9 +183,14 @@ export async function resolveSpotifyShortLink(shortUrl: string): Promise<string 
     headers: {
       "User-Agent": "SpotifyLyricsVisualizer/1.0",
     },
-    cache: "no-store",
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
+
+  if (response.status >= 500 || response.status === 429) {
+    throw new Error(
+      `Spotify short link resolution failed with status ${response.status}`
+    );
+  }
 
   const finalUrlId = extractSpotifyTrackId(response.url);
   if (finalUrlId) {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { LyricsResult } from "@/lib/types";
-import { fetchLyricsFromLrclib } from "@/lib/server/lyrics";
+import { CACHE_CONTROL } from "@/lib/server/cache-policy";
+import { fetchLyricsCached } from "@/lib/server/cached-api";
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -13,19 +14,28 @@ export async function GET(request: NextRequest) {
   if (!artist || !track) {
     return NextResponse.json(
       { error: "Both 'artist' and 'track' query parameters are required." },
-      { status: 400 }
+      {
+        status: 400,
+        headers: { "Cache-Control": CACHE_CONTROL.noStore },
+      }
     );
   }
 
   try {
-    const result = await fetchLyricsFromLrclib({
+    const result = await fetchLyricsCached({
       artist,
       track,
       album: album || undefined,
       duration: Number.isFinite(duration) ? duration : undefined,
     });
 
-    return NextResponse.json<LyricsResult>(result);
+    return NextResponse.json<LyricsResult>(result, {
+      headers: {
+        "Cache-Control": result.found
+          ? CACHE_CONTROL.lyrics
+          : CACHE_CONTROL.negativeLookup,
+      },
+    });
   } catch (error) {
     console.error("Lyrics lookup error:", error);
     return NextResponse.json(
@@ -38,7 +48,10 @@ export async function GET(request: NextRequest) {
         synced: false,
         error: "Failed to reach lyrics provider. You can still paste lyrics manually.",
       },
-      { status: 502 }
+      {
+        status: 502,
+        headers: { "Cache-Control": CACHE_CONTROL.noStore },
+      }
     );
   }
 }

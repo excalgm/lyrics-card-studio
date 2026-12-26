@@ -52,7 +52,6 @@ export async function searchItunesTracks(query: string): Promise<TrackMetadata[]
   url.searchParams.set("limit", "10");
 
   const response = await fetch(url, {
-    cache: "no-store",
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
 
@@ -85,7 +84,6 @@ async function extractArtistFromSpotifyPage(canonicalUrl: string): Promise<strin
         "User-Agent": "SpotifyLyricsVisualizer/1.0",
         Accept: "text/html",
       },
-      cache: "no-store",
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
 
@@ -135,9 +133,12 @@ export async function resolveSpotifyUrlViaOembed(
   oembedUrl.searchParams.set("url", canonicalUrl);
 
   const response = await fetch(oembedUrl, {
-    cache: "no-store",
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
+
+  if (response.status >= 500 || response.status === 429) {
+    throw new Error(`Spotify oEmbed request failed with status ${response.status}`);
+  }
 
   if (!response.ok) {
     return null;

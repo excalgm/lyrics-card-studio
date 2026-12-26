@@ -39,7 +39,6 @@ async function fetchExactLyrics(params: {
     headers: {
       "User-Agent": LRCLIB_USER_AGENT,
     },
-    cache: "no-store",
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
 
@@ -62,7 +61,6 @@ async function searchLrclibCandidates(query: string): Promise<LrclibRecord[]> {
     headers: {
       "User-Agent": LRCLIB_USER_AGENT,
     },
-    cache: "no-store",
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
 
