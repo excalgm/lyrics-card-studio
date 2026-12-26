@@ -25,6 +25,7 @@ export function LyricsSelector({
   const [isEditing, setIsEditing] = useState(false);
   const [draftText, setDraftText] = useState("");
   const lastClickedRef = useRef<number | null>(null);
+  const fetchAbortRef = useRef<AbortController | null>(null);
 
   const applySelection = (nextIndices: number[], sourceLines: string[]) => {
     const uniqueSorted = [...new Set(nextIndices)]
@@ -37,6 +38,7 @@ export function LyricsSelector({
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
+    fetchAbortRef.current = controller;
 
     const loadLyrics = async () => {
       try {
@@ -55,7 +57,7 @@ export function LyricsSelector({
         });
         const data = (await response.json()) as LyricsResult & { error?: string };
 
-        if (cancelled) return;
+        if (cancelled || controller.signal.aborted) return;
 
         setLyricsSource("lrclib");
         if (data.instrumental) {
@@ -107,6 +109,9 @@ export function LyricsSelector({
     return () => {
       cancelled = true;
       controller.abort();
+      if (fetchAbortRef.current === controller) {
+        fetchAbortRef.current = null;
+      }
     };
     // Keyed by track.id in StudioWorkspace so this effect runs once per selected track.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -150,12 +155,15 @@ export function LyricsSelector({
   };
 
   const handleStartEditing = () => {
+    fetchAbortRef.current?.abort();
+    setIsLoading(false);
     setDraftText(lines.join("\n"));
     setIsEditing(true);
   };
 
   const handleSaveManual = () => {
     const nextLines = normalizeLyricsLines(draftText);
+    lastClickedRef.current = null;
     setLines(nextLines);
     setLyricsSource("manual");
     setIsInstrumental(false);

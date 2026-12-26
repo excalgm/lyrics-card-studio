@@ -37,21 +37,47 @@ export function TrackSearchBar({
   const containerRef = useRef<HTMLDivElement>(null);
   const requestIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
+  const debounceTimerRef = useRef<number | null>(null);
   const onSelectTrackRef = useRef(onSelectTrack);
 
   useEffect(() => {
     onSelectTrackRef.current = onSelectTrack;
   }, [onSelectTrack]);
 
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  const resetSearchState = useCallback(() => {
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    requestIdRef.current += 1;
+    abortRef.current?.abort();
+    setResults([]);
+    setError(null);
+    setIsLoading(false);
+    setIsOpen(false);
+    setHighlightedIndex(-1);
+  }, []);
+
   const runSearch = useCallback(
     async (rawQuery: string, autoSelectSingle = false) => {
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+
       const trimmed = rawQuery.trim();
       if (!trimmed) {
-        abortRef.current?.abort();
-        setResults([]);
-        setError(null);
-        setIsLoading(false);
-        setHighlightedIndex(-1);
+        resetSearchState();
         return;
       }
 
@@ -102,7 +128,7 @@ export function TrackSearchBar({
         }
       }
     },
-    []
+    [resetSearchState]
   );
 
   useEffect(() => {
@@ -113,11 +139,17 @@ export function TrackSearchBar({
 
     // Spotify links resolve immediately; text queries debounce to avoid spamming APIs.
     const delay = isSpotifyInput(trimmed) ? 0 : 350;
-    const timer = window.setTimeout(() => {
+    debounceTimerRef.current = window.setTimeout(() => {
+      debounceTimerRef.current = null;
       void runSearch(trimmed, isSpotifyInput(trimmed));
     }, delay);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+    };
   }, [query, runSearch]);
 
   useEffect(() => {
@@ -142,12 +174,8 @@ export function TrackSearchBar({
   };
 
   const handleClear = () => {
-    abortRef.current?.abort();
     setQuery("");
-    setResults([]);
-    setError(null);
-    setIsOpen(false);
-    setHighlightedIndex(-1);
+    resetSearchState();
   };
 
   const isDropdownVisible = isOpen && (results.length > 0 || Boolean(error) || isLoading);
@@ -228,11 +256,14 @@ export function TrackSearchBar({
             const nextValue = e.target.value;
             setQuery(nextValue);
             if (!nextValue.trim()) {
+              resetSearchState();
+            } else {
+              // Drop stale results immediately so pressing Enter before debounce searches the new query.
+              requestIdRef.current += 1;
               abortRef.current?.abort();
               setResults([]);
               setError(null);
               setIsLoading(false);
-              setIsOpen(false);
               setHighlightedIndex(-1);
             }
           }}
