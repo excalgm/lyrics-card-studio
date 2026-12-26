@@ -49,6 +49,14 @@ export function StudioWorkspace() {
       selectedTrackIdRef.current = track.id;
       setSelectedLines([]);
     }
+    if (!track.coverUrl) {
+      setSwatches(DEFAULT_SWATCHES);
+      setCardConfig((prev) => ({
+        ...prev,
+        bgColor: DEFAULT_SWATCHES[0].bg,
+        secondaryBgColor: DEFAULT_SWATCHES[0].secondaryBg,
+      }));
+    }
     setSelectedTrack(track);
   }, []);
 

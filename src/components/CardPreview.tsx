@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Disc3, Download, Loader2 } from "lucide-react";
 import type { CardConfig, PaletteSwatch, TrackMetadata } from "@/lib/types";
 import { getProxiedImageUrl } from "@/lib/spotify-url";
-import { extractPaletteFromImage } from "@/lib/card/colors";
+import { DEFAULT_SWATCHES, extractPaletteFromImage } from "@/lib/card/colors";
 import { exportCardToBlob, renderLyricsCard } from "@/lib/card/renderer";
 
 interface CardPreviewProps {
@@ -28,10 +28,12 @@ export function CardPreview({
   onPaletteExtracted,
 }: CardPreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const coverImageRef = useRef<HTMLImageElement | null>(null);
   const onPaletteRef = useRef(onPaletteExtracted);
   const feedbackTimerRef = useRef<number | null>(null);
-  const [loadedCoverUrl, setLoadedCoverUrl] = useState<string>("");
+  const [loadedCover, setLoadedCover] = useState<{
+    url: string;
+    img: HTMLImageElement;
+  } | null>(null);
   const [dimensions, setDimensions] = useState<{
     width: number;
     height: number;
@@ -58,27 +60,26 @@ export function CardPreview({
   // Load cover image through our same-origin proxy so Canvas stays untainted.
   useEffect(() => {
     if (!track?.coverUrl) {
-      coverImageRef.current = null;
       return;
     }
 
     let cancelled = false;
-    const proxiedUrl = getProxiedImageUrl(track.coverUrl);
+    const coverUrl = track.coverUrl;
+    const proxiedUrl = getProxiedImageUrl(coverUrl);
     const img = new Image();
     img.crossOrigin = "anonymous";
 
     img.onload = () => {
       if (cancelled) return;
-      coverImageRef.current = img;
-      setLoadedCoverUrl(track.coverUrl);
+      setLoadedCover({ url: coverUrl, img });
       const swatches = extractPaletteFromImage(img);
       onPaletteRef.current(swatches);
     };
 
     img.onerror = () => {
       if (cancelled) return;
-      coverImageRef.current = null;
-      setLoadedCoverUrl("");
+      setLoadedCover(null);
+      onPaletteRef.current(DEFAULT_SWATCHES);
     };
 
     img.src = proxiedUrl;
@@ -95,7 +96,7 @@ export function CardPreview({
 
     let cancelled = false;
     const activeCover =
-      loadedCoverUrl === track.coverUrl ? coverImageRef.current : null;
+      loadedCover?.url === track.coverUrl ? loadedCover.img : null;
 
     renderLyricsCard(canvas, {
       track,
@@ -116,7 +117,7 @@ export function CardPreview({
     return () => {
       cancelled = true;
     };
-  }, [track, loadedCoverUrl, lines, config]);
+  }, [track, loadedCover, lines, config]);
 
   const showTemporaryFeedback = (
     status: "copied" | "downloaded" | "error",
@@ -179,9 +180,9 @@ export function CardPreview({
 
     setIsExporting(true);
     try {
-      const blob = await exportCardToBlob(canvas);
+      // Pass the blob promise directly so Safari keeps the user-gesture activation.
       await navigator.clipboard.write([
-        new ClipboardItem({ "image/png": blob }),
+        new ClipboardItem({ "image/png": exportCardToBlob(canvas) }),
       ]);
       showTemporaryFeedback("copied", "PNG copied to clipboard.");
     } catch (error) {
