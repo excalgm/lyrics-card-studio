@@ -32,6 +32,11 @@ describe("color conversion and WCAG contrast helpers", () => {
     expect(stop).toMatch(/^#[0-9A-F]{6}$/);
     expect(stop).not.toBe("#1A7348");
   });
+
+  it("preserves WCAG AA contrast for dark text on bright yellow and lime gradient stops", () => {
+    expect(getContrastRatio(deriveGradientStop("#CCCC18"), "#121212")).toBeGreaterThanOrEqual(4.5);
+    expect(getContrastRatio(deriveGradientStop("#00FF00"), "#121212")).toBeGreaterThanOrEqual(4.5);
+  });
 });
 
 describe("extractPaletteFromImageData", () => {

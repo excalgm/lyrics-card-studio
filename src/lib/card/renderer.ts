@@ -197,7 +197,7 @@ export async function renderLyricsCard(
   const effectiveShowFooter = isSpotifySource ? true : config.showFooter;
 
   const measureText = (text: string, fontSizePx: number) => {
-    ctx.font = `700 ${fontSizePx}px ${fontFamily}`;
+    ctx.font = `800 ${fontSizePx}px ${fontFamily}`;
     return ctx.measureText(text).width;
   };
 

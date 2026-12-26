@@ -160,15 +160,23 @@ export function getContrastingTextColors(bgHex: string): {
  */
 export function deriveGradientStop(bgHex: string): string {
   const hsl = rgbToHsl(hexToRgb(bgHex));
-  const isLight = hsl.l > 60;
+  const usesDarkText = getContrastingTextColors(bgHex).text === "#121212";
 
   const shifted: HslColor = {
     h: (hsl.h + 22) % 360,
-    s: clamp(hsl.s + (isLight ? 4 : 6), 8, 82),
-    l: isLight ? clamp(hsl.l - 12, 42, 86) : clamp(hsl.l - 16, 7, 42),
+    s: clamp(hsl.s + (usesDarkText ? 4 : 6), 8, 82),
+    l: usesDarkText ? clamp(hsl.l - 8, 52, 86) : clamp(hsl.l - 16, 7, 42),
   };
 
-  return rgbToHex(hslToRgb(shifted));
+  let candidate = rgbToHex(hslToRgb(shifted));
+  if (usesDarkText) {
+    while (shifted.l < 92 && getContrastRatio(candidate, "#121212") < 4.5) {
+      shifted.l = clamp(shifted.l + 4, 0, 92);
+      candidate = rgbToHex(hslToRgb(shifted));
+    }
+  }
+
+  return candidate;
 }
 
 function makeSwatch(id: string, label: string, bg: string): PaletteSwatch {

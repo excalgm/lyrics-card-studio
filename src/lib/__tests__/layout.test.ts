@@ -130,4 +130,26 @@ describe("computeCardLayout", () => {
     expect(wide.height).toBe(1080);
     expect(wide.cardRadius).toBe(0);
   });
+
+  it("truncates overflowing lyrics with ellipsis in 1:1 without overlapping the footer", () => {
+    const manyLines = Array.from(
+      { length: 45 },
+      (_, i) => `Lyrics line number ${i + 1} that takes up space`
+    );
+
+    const square = computeCardLayout({
+      aspectRatio: "1:1",
+      lines: manyLines,
+      fontSizePreset: "auto",
+      showFooter: true,
+      measureText: mockMeasure,
+    });
+
+    expect(square.truncated).toBe(true);
+    const lastLine = square.renderedLines[square.renderedLines.length - 1];
+    expect(lastLine.text.endsWith("…")).toBe(true);
+    const lastLineBottom =
+      square.lyricsStartY + lastLine.yOffset + square.lineHeight;
+    expect(lastLineBottom).toBeLessThan(square.footerY - 30);
+  });
 });

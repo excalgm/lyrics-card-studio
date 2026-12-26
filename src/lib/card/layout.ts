@@ -34,6 +34,7 @@ export interface ComputedCardLayout {
   footerFontSize: number;
   footerY: number;
   cardRadius: number;
+  truncated: boolean;
 }
 
 /**
@@ -225,6 +226,7 @@ export function computeCardLayout({
   let measured = buildRenderedLines(lyricsFontSize);
 
   // For fixed aspect ratios, shrink font size gracefully until all lines fit cleanly.
+  let truncated = false;
   if (aspectRatio !== "auto") {
     const minFontSize = 22;
     const maxLyricsHeight =
@@ -237,6 +239,35 @@ export function computeCardLayout({
     while (lyricsFontSize > minFontSize && measured.totalHeight > maxLyricsHeight) {
       lyricsFontSize -= 2;
       measured = buildRenderedLines(lyricsFontSize);
+    }
+
+    if (measured.totalHeight > maxLyricsHeight) {
+      truncated = true;
+      const visible = measured.renderedLines.filter(
+        (entry) => entry.yOffset + measured.lineHeight <= maxLyricsHeight
+      );
+      if (visible.length > 0) {
+        const last = visible[visible.length - 1];
+        let text = last.text.replace(/[\s,.;:!?]+$/, "");
+        while (
+          text.length > 0 &&
+          measureText(`${text}…`, lyricsFontSize) > maxTextWidth
+        ) {
+          text = text.slice(0, -1).trimEnd();
+        }
+        last.text = `${text}…`;
+        measured = {
+          ...measured,
+          renderedLines: visible,
+          totalHeight: last.yOffset + measured.lineHeight,
+        };
+      } else {
+        measured = {
+          ...measured,
+          renderedLines: [],
+          totalHeight: 0,
+        };
+      }
     }
   }
 
@@ -273,6 +304,7 @@ export function computeCardLayout({
       footerFontSize,
       footerY,
       cardRadius,
+      truncated: false,
     };
   }
 
@@ -310,5 +342,6 @@ export function computeCardLayout({
     footerFontSize,
     footerY,
     cardRadius,
+    truncated,
   };
 }

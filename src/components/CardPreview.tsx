@@ -36,6 +36,7 @@ export function CardPreview({
     width: number;
     height: number;
   } | null>(null);
+  const [isTruncated, setIsTruncated] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [copyStatus, setCopyStatus] = useState<
     "idle" | "copied" | "downloaded" | "error"
@@ -105,6 +106,7 @@ export function CardPreview({
       .then((layout) => {
         if (!cancelled) {
           setDimensions({ width: layout.width, height: layout.height });
+          setIsTruncated(layout.truncated);
         }
       })
       .catch((error) => {
@@ -235,6 +237,15 @@ export function CardPreview({
           className="h-auto max-h-[62vh] w-auto max-w-full shadow-2xl"
         />
       </div>
+
+      {isTruncated && (
+        <p
+          role="status"
+          className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-center text-xs text-amber-200"
+        >
+          Some lines didn&apos;t fit in {config.aspectRatio}. Switch to Auto or select fewer lines.
+        </p>
+      )}
 
       <div className="flex flex-col gap-2.5 sm:flex-row">
         <button
