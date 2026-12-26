@@ -218,73 +218,75 @@ export function CardPreview({
   }
 
   return (
-    <div className="space-y-4 rounded-2xl border border-zinc-800/80 bg-zinc-900/40 p-4 sm:p-6">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-          Live Preview
-        </h2>
-        {dimensions && (
-          <span className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[11px] font-medium tabular-nums text-zinc-400">
-            {dimensions.width} × {dimensions.height} px
-          </span>
+    <div className="space-y-2">
+      <div className="space-y-4 rounded-2xl border border-zinc-800/80 bg-zinc-900/40 p-4 sm:p-6">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            Live Preview
+          </h2>
+          {dimensions && (
+            <span className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[11px] font-medium tabular-nums text-zinc-400">
+              {dimensions.width} × {dimensions.height} px
+            </span>
+          )}
+        </div>
+
+        <div className="flex min-h-[360px] items-center justify-center rounded-xl bg-[#09090b]/80 p-4 ring-1 ring-inset ring-zinc-800/70">
+          <canvas
+            ref={canvasRef}
+            role="img"
+            aria-label={`${track.title} by ${track.artists.join(", ")} lyrics card preview`}
+            className="h-auto max-h-[62vh] w-auto max-w-full shadow-2xl"
+          />
+        </div>
+
+        {isTruncated && (
+          <p
+            role="status"
+            className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-center text-xs text-amber-200"
+          >
+            Some lines didn&apos;t fit in {config.aspectRatio}. Switch to Auto or select fewer lines.
+          </p>
         )}
-      </div>
 
-      <div className="flex min-h-[360px] items-center justify-center rounded-xl bg-[#09090b]/80 p-4 ring-1 ring-inset ring-zinc-800/70">
-        <canvas
-          ref={canvasRef}
-          role="img"
-          aria-label={`${track.title} by ${track.artists.join(", ")} lyrics card preview`}
-          className="h-auto max-h-[62vh] w-auto max-w-full shadow-2xl"
-        />
-      </div>
+        <div className="flex flex-col gap-2.5 sm:flex-row">
+          <button
+            type="button"
+            data-pressable
+            onClick={handleDownloadPng}
+            disabled={isExporting}
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-zinc-950 transition-[transform,background-color,opacity] duration-150 ease-[var(--ease-out)] hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 active:scale-[0.97] disabled:opacity-60"
+          >
+            {isExporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : copyStatus === "downloaded" ? (
+              <Check className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
+            ) : (
+              <Download className="h-4 w-4" aria-hidden="true" />
+            )}
+            {copyStatus === "downloaded" ? "Downloaded!" : "Download PNG"}
+          </button>
 
-      {isTruncated && (
-        <p
-          role="status"
-          className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-center text-xs text-amber-200"
-        >
-          Some lines didn&apos;t fit in {config.aspectRatio}. Switch to Auto or select fewer lines.
-        </p>
-      )}
-
-      <div className="flex flex-col gap-2.5 sm:flex-row">
-        <button
-          type="button"
-          data-pressable
-          onClick={handleDownloadPng}
-          disabled={isExporting}
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-zinc-950 transition-[transform,background-color,opacity] duration-150 ease-[var(--ease-out)] hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 active:scale-[0.97] disabled:opacity-60"
-        >
-          {isExporting ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          ) : copyStatus === "downloaded" ? (
-            <Check className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
-          ) : (
-            <Download className="h-4 w-4" aria-hidden="true" />
-          )}
-          {copyStatus === "downloaded" ? "Downloaded!" : "Download PNG"}
-        </button>
-
-        <button
-          type="button"
-          data-pressable
-          onClick={handleCopyImage}
-          disabled={isExporting}
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/90 px-4 py-2.5 text-sm font-semibold text-zinc-100 transition-[transform,background-color,border-color,opacity] duration-150 ease-[var(--ease-out)] hover:bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.97] disabled:opacity-60"
-        >
-          {copyStatus === "copied" ? (
-            <>
-              <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-              Copied!
-            </>
-          ) : (
-            <>
-              <Copy className="h-4 w-4" aria-hidden="true" />
-              Copy Image
-            </>
-          )}
-        </button>
+          <button
+            type="button"
+            data-pressable
+            onClick={handleCopyImage}
+            disabled={isExporting}
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/90 px-4 py-2.5 text-sm font-semibold text-zinc-100 transition-[transform,background-color,border-color,opacity] duration-150 ease-[var(--ease-out)] hover:bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.97] disabled:opacity-60"
+          >
+            {copyStatus === "copied" ? (
+              <>
+                <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                Copied!
+              </>
+            ) : (
+              <>
+                <Copy className="h-4 w-4" aria-hidden="true" />
+                Copy Image
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       <p
