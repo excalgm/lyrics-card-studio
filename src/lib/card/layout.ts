@@ -27,7 +27,6 @@ export interface ComputedCardLayout {
   lyricsFontSize: number;
   lineHeight: number;
   paragraphGap: number;
-  wrappedLines: string[];
   renderedLines: RenderedLine[];
   contentStartY: number;
   lyricsStartY: number;
@@ -273,7 +272,6 @@ export function computeCardLayout({
 
   const { renderedLines, lineHeight, paragraphGap, totalHeight: lyricsBlockHeight } =
     measured;
-  const wrappedLines = renderedLines.map((item) => item.text);
   const contentBlockHeight =
     coverSize + headerToLyricsGap + lyricsBlockHeight + footerSpace;
 
@@ -297,7 +295,6 @@ export function computeCardLayout({
       lyricsFontSize,
       lineHeight,
       paragraphGap,
-      wrappedLines,
       renderedLines,
       contentStartY,
       lyricsStartY,
@@ -335,7 +332,6 @@ export function computeCardLayout({
     lyricsFontSize,
     lineHeight,
     paragraphGap,
-    wrappedLines,
     renderedLines,
     contentStartY,
     lyricsStartY,

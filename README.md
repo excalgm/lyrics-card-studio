@@ -67,12 +67,11 @@ If these variables are omitted, the app runs seamlessly in fallback mode using i
 
 ```text
 Browser (React UI + Canvas Preview)
-  ├── GET /api/tracks/search?q=...     -> Spotify Web API (or iTunes fallback)
-  ├── GET /api/tracks/resolve?url=...  -> Spotify URL / short link resolver (or oEmbed fallback)
+  ├── GET /api/tracks/search?q=...     -> Spotify Web API / short link resolver (or iTunes / oEmbed fallback)
   ├── GET /api/lyrics?...              -> LRCLIB exact lookup + search fallback
   └── GET /api/image-proxy?url=...     -> Allowlisted cover-art proxy (prevents tainted canvas / SSRF)
 ```
 
 - **Canvas 2D WYSIWYG**: Both the live preview and exported PNG are rendered by the same deterministic Canvas 2D renderer, avoiding DOM-to-image quirks across browsers.
-- **Image proxy security**: `/api/image-proxy` enforces `https:`, rejects credentials/custom ports, allowlists artwork hosts (`*.scdn.co`, `*.spotifycdn.com`, `*.mzstatic.com`), checks `image/*` content type, and caps responses at 5 MB.
+- **Image proxy security**: `/api/image-proxy` enforces `https:`, rejects credentials/custom ports, allowlists artwork hosts (`*.scdn.co`, `*.spotifycdn.com`, `*.mzstatic.com`), validates redirects manually before each hop, allows only raster image MIME types with a CSP sandbox header, and caps responses at 5 MB.
 - **No database**: Stateless backend-for-frontend (BFF) route handlers with in-memory Spotify access token caching.

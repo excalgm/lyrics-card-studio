@@ -52,11 +52,6 @@ export class BoundedImageCache {
     return this.totalBytes;
   }
 
-  clear(): void {
-    this.entries.clear();
-    this.totalBytes = 0;
-  }
-
   get(key: string): CachedImagePayload | null {
     const entry = this.entries.get(key);
     if (!entry) return null;
