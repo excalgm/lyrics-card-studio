@@ -5,6 +5,14 @@ import { artworkImageCache } from "@/lib/server/image-cache";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
 const FETCH_TIMEOUT_MS = 8_000;
+const MAX_REDIRECTS = 3;
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "image/gif",
+]);
 
 class ArtworkProxyError extends Error {
   constructor(
@@ -28,37 +36,66 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  try {
-    const result = await artworkImageCache.getOrFetch(rawUrl, async () => {
-      const upstream = await fetch(rawUrl, {
-        redirect: "follow",
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-        headers: {
-          Accept: "image/*",
-        },
-      });
+  const parsedInitial = new URL(rawUrl);
+  parsedInitial.hash = "";
+  const normalizedUrl = parsedInitial.toString();
 
-      if (!upstream.ok) {
+  try {
+    const result = await artworkImageCache.getOrFetch(normalizedUrl, async () => {
+      let currentUrl = normalizedUrl;
+      let upstream: Response | null = null;
+
+      for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+        const res = await fetch(currentUrl, {
+          redirect: "manual",
+          signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+          headers: {
+            Accept: "image/*",
+          },
+        });
+
+        if (res.status >= 300 && res.status < 400) {
+          await res.body?.cancel();
+          const location = res.headers.get("location");
+          if (!location || hop === MAX_REDIRECTS) {
+            throw new ArtworkProxyError(502, "Failed to follow artwork redirect.");
+          }
+          const next = new URL(location, currentUrl);
+          next.hash = "";
+          if (!isSupportedArtworkUrl(next.toString())) {
+            throw new ArtworkProxyError(
+              400,
+              "Artwork redirected to an unsupported host."
+            );
+          }
+          currentUrl = next.toString();
+          continue;
+        }
+
+        upstream = res;
+        break;
+      }
+
+      if (!upstream || !upstream.ok) {
+        await upstream?.body?.cancel();
         throw new ArtworkProxyError(502, "Failed to fetch artwork image.");
       }
 
-      // Re-check final URL after redirects to avoid open-redirect SSRF bypasses.
-      if (upstream.url && !isSupportedArtworkUrl(upstream.url)) {
-        throw new ArtworkProxyError(
-          400,
-          "Artwork redirected to an unsupported host."
-        );
-      }
-
       const contentType = upstream.headers.get("content-type") ?? "";
-      if (!contentType.toLowerCase().startsWith("image/")) {
-        throw new ArtworkProxyError(415, "Upstream response is not an image.");
+      const mimeType = contentType.split(";")[0].trim().toLowerCase();
+      if (!ALLOWED_IMAGE_MIME_TYPES.has(mimeType)) {
+        await upstream.body?.cancel();
+        throw new ArtworkProxyError(
+          415,
+          "Upstream response is not a supported image."
+        );
       }
 
       const contentLengthHeader = upstream.headers.get("content-length");
       if (contentLengthHeader) {
         const declaredSize = Number(contentLengthHeader);
         if (Number.isFinite(declaredSize) && declaredSize > MAX_IMAGE_BYTES) {
+          await upstream.body?.cancel();
           throw new ArtworkProxyError(
             413,
             "Artwork image exceeds the 5 MB limit."
@@ -90,18 +127,29 @@ export async function GET(request: NextRequest) {
 
       const buffer = Buffer.concat(chunks, totalBytes);
       return {
-        bytes: new Uint8Array(buffer),
-        contentType: contentType.split(";")[0].trim(),
+        bytes: new Uint8Array(
+          buffer.buffer as ArrayBuffer,
+          buffer.byteOffset,
+          buffer.byteLength
+        ),
+        contentType: mimeType,
       };
     });
 
-    return new NextResponse(Buffer.from(result.bytes), {
+    const responseBody = new Uint8Array(
+      result.bytes.buffer as ArrayBuffer,
+      result.bytes.byteOffset,
+      result.bytes.byteLength
+    );
+
+    return new NextResponse(responseBody, {
       status: 200,
       headers: {
         "Content-Type": result.contentType,
         "Cache-Control": CACHE_CONTROL.artwork,
         "X-Image-Cache": result.cacheStatus,
         "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
       },
     });
   } catch (error) {

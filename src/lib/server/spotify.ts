@@ -35,6 +35,15 @@ let pendingTokenPromise: Promise<string> | null = null;
 
 const TOKEN_EXPIRY_BUFFER_MS = 60_000;
 const REQUEST_TIMEOUT_MS = 8_000;
+const MAX_SHORT_LINK_REDIRECTS = 5;
+const SPOTIFY_REDIRECT_HOSTS = new Set([
+  "spotify.link",
+  "spoti.fi",
+  "open.spotify.com",
+  "play.spotify.com",
+  "spotify.app.link",
+  "link.tospotify.com",
+]);
 
 export function isSpotifyConfigured(): boolean {
   return Boolean(
@@ -119,19 +128,37 @@ function mapSpotifyTrack(track: SpotifyTrackPayload): TrackMetadata {
   };
 }
 
-export async function searchSpotifyTracks(query: string): Promise<TrackMetadata[]> {
+async function fetchSpotifyApi(url: string | URL): Promise<Response> {
   const token = await getSpotifyAccessToken();
-  const url = new URL("https://api.spotify.com/v1/search");
-  url.searchParams.set("q", query);
-  url.searchParams.set("type", "track");
-  url.searchParams.set("limit", "10");
-
   const response = await fetch(url, {
     headers: {
       Authorization: `Bearer ${token}`,
     },
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
+
+  if (response.status === 401) {
+    await response.body?.cancel();
+    cachedToken = null;
+    const freshToken = await getSpotifyAccessToken();
+    return fetch(url, {
+      headers: {
+        Authorization: `Bearer ${freshToken}`,
+      },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  }
+
+  return response;
+}
+
+export async function searchSpotifyTracks(query: string): Promise<TrackMetadata[]> {
+  const url = new URL("https://api.spotify.com/v1/search");
+  url.searchParams.set("q", query);
+  url.searchParams.set("type", "track");
+  url.searchParams.set("limit", "10");
+
+  const response = await fetchSpotifyApi(url);
 
   if (!response.ok) {
     throw new Error(`Spotify search failed with status ${response.status}`);
@@ -145,15 +172,8 @@ export async function searchSpotifyTracks(query: string): Promise<TrackMetadata[
 }
 
 export async function getSpotifyTrackById(trackId: string): Promise<TrackMetadata | null> {
-  const token = await getSpotifyAccessToken();
-  const response = await fetch(
-    `https://api.spotify.com/v1/tracks/${encodeURIComponent(trackId)}`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    }
+  const response = await fetchSpotifyApi(
+    `https://api.spotify.com/v1/tracks/${encodeURIComponent(trackId)}`
   );
 
   if (response.status === 404) {
@@ -168,33 +188,77 @@ export async function getSpotifyTrackById(trackId: string): Promise<TrackMetadat
   return mapSpotifyTrack(data);
 }
 
+function isAllowedSpotifyRedirectUrl(urlString: string): boolean {
+  try {
+    const parsed = new URL(urlString);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return false;
+    }
+    if (parsed.username || parsed.password || parsed.port) {
+      return false;
+    }
+    return SPOTIFY_REDIRECT_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Resolves a short Spotify link (spotify.link / spoti.fi) to a canonical track ID
- * by following redirects on the server.
+ * by validating each redirect hop before fetching it.
  */
 export async function resolveSpotifyShortLink(shortUrl: string): Promise<string | null> {
   if (!isSpotifyShortUrl(shortUrl)) {
     return null;
   }
 
-  const response = await fetch(shortUrl, {
-    method: "GET",
-    redirect: "follow",
-    headers: {
-      "User-Agent": "SpotifyLyricsVisualizer/1.0",
-    },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
+  let currentUrl = shortUrl;
 
-  if (response.status >= 500 || response.status === 429) {
-    throw new Error(
-      `Spotify short link resolution failed with status ${response.status}`
-    );
-  }
+  for (let hop = 0; hop < MAX_SHORT_LINK_REDIRECTS; hop += 1) {
+    const response = await fetch(currentUrl, {
+      method: "GET",
+      redirect: "manual",
+      headers: {
+        "User-Agent": "SpotifyLyricsVisualizer/1.0",
+      },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
 
-  const finalUrlId = extractSpotifyTrackId(response.url);
-  if (finalUrlId) {
-    return finalUrlId;
+    await response.body?.cancel();
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      if (!location) {
+        return null;
+      }
+
+      let nextUrl: string;
+      try {
+        nextUrl = new URL(location, currentUrl).toString();
+      } catch {
+        return null;
+      }
+
+      const trackId = extractSpotifyTrackId(nextUrl);
+      if (trackId) {
+        return trackId;
+      }
+
+      if (!isAllowedSpotifyRedirectUrl(nextUrl)) {
+        return null;
+      }
+
+      currentUrl = nextUrl;
+      continue;
+    }
+
+    if (response.status >= 500 || response.status === 429) {
+      throw new Error(
+        `Spotify short link resolution failed with status ${response.status}`
+      );
+    }
+
+    return null;
   }
 
   return null;
