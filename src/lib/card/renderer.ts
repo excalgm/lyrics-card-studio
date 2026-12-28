@@ -20,6 +20,7 @@ export interface RenderLyricsCardParams {
   coverImage: HTMLImageElement | null;
   lines: string[];
   config: CardConfig;
+  emptyPlaceholder?: string;
 }
 
 function drawRoundedRect(
@@ -185,7 +186,7 @@ function drawSpotifyFooter(
  */
 export async function renderLyricsCard(
   canvas: HTMLCanvasElement,
-  { track, coverImage, lines, config }: RenderLyricsCardParams
+  { track, coverImage, lines, config, emptyPlaceholder }: RenderLyricsCardParams
 ): Promise<ComputedCardLayout> {
   const fontFamily = await resolveCanvasFontFamily();
   const ctx = canvas.getContext("2d");
@@ -206,6 +207,7 @@ export async function renderLyricsCard(
     lines,
     fontSizePreset: config.fontSize,
     showFooter: effectiveShowFooter,
+    emptyPlaceholder,
     measureText,
   });
 

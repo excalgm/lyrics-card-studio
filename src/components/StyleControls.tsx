@@ -17,6 +17,17 @@ import type {
   PaletteSwatch,
 } from "@/lib/types";
 import { deriveGradientStop } from "@/lib/card/colors";
+import { useI18n } from "@/lib/i18n/I18nProvider";
+import type { MessageKey } from "@/lib/i18n/registry";
+
+const SWATCH_LABEL_KEYS: Record<string, MessageKey> = {
+  vibrant: "style.swatches.vibrant",
+  deep: "style.swatches.deep",
+  accent: "style.swatches.accent",
+  pastel: "style.swatches.pastel",
+  "dark-neutral": "style.swatches.dark-neutral",
+  "light-minimal": "style.swatches.light-minimal",
+};
 
 interface StyleControlsProps {
   swatches: PaletteSwatch[];
@@ -50,6 +61,7 @@ export function StyleControls({
   onChange,
   isSpotifyMetadata = false,
 }: StyleControlsProps) {
+  const { t } = useI18n();
   const update = (patch: Partial<CardConfig>) => {
     onChange({ ...config, ...patch });
   };
@@ -64,23 +76,42 @@ export function StyleControls({
 
   const isAutoRatio = config.aspectRatio === "auto";
 
+  const aspectOptions = ASPECT_OPTIONS.map((option) => {
+    switch (option.value) {
+      case "auto":
+        return {
+          ...option,
+          label: t("style.aspectAuto"),
+          hint: t("style.aspectAutoHint"),
+        };
+      case "1:1":
+        return { ...option, hint: t("style.aspectSquareHint") };
+      case "9:16":
+        return { ...option, hint: t("style.aspectStoriesHint") };
+      case "16:9":
+        return { ...option, hint: t("style.aspectWideHint") };
+    }
+  });
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-          Style
+          {t("style.heading")}
         </h2>
         <span className="inline-flex items-center gap-1 text-[11px] text-zinc-500">
           <Palette className="h-3 w-3" aria-hidden="true" />
-          Auto-contrast text
+          {t("style.autoContrast")}
         </span>
       </div>
 
       {/* Aspect ratio presets */}
       <div className="space-y-2">
-        <p className="text-xs font-medium text-zinc-300">Aspect ratio</p>
+        <p className="text-xs font-medium text-zinc-300">
+          {t("style.aspectRatio")}
+        </p>
         <div className="grid grid-cols-4 gap-2">
-          {ASPECT_OPTIONS.map(({ value, label, hint, icon: Icon }) => {
+          {aspectOptions.map(({ value, label, hint, icon: Icon }) => {
             const active = config.aspectRatio === value;
             return (
               <button
@@ -107,7 +138,9 @@ export function StyleControls({
       {/* Color palette & fill style */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-medium text-zinc-300">Color palette</p>
+          <p className="text-xs font-medium text-zinc-300">
+            {t("style.colorPalette")}
+          </p>
           <div className="inline-flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5">
             {(["solid", "gradient"] as const).map((style) => {
               const active = config.backgroundStyle === style;
@@ -118,13 +151,15 @@ export function StyleControls({
                   data-pressable
                   aria-pressed={active}
                   onClick={() => update({ backgroundStyle: style })}
-                  className={`rounded-md px-2.5 py-1 text-[11px] font-medium capitalize transition-[transform,background-color,color] duration-150 ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.96] ${
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-[transform,background-color,color] duration-150 ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.96] ${
                     active
                       ? "bg-zinc-800 text-zinc-100"
                       : "text-zinc-500 hover:text-zinc-300"
                   }`}
                 >
-                  {style}
+                  {style === "solid"
+                    ? t("style.fillSolid")
+                    : t("style.fillGradient")}
                 </button>
               );
             })}
@@ -135,14 +170,16 @@ export function StyleControls({
           {swatches.map((swatch) => {
             const isSelected =
               config.bgColor.toUpperCase() === swatch.bg.toUpperCase();
+            const labelKey = SWATCH_LABEL_KEYS[swatch.id];
+            const swatchLabel = labelKey ? t(labelKey) : swatch.label;
             return (
               <button
                 key={swatch.id}
                 type="button"
                 data-pressable
                 aria-pressed={isSelected}
-                title={`${swatch.label} (${swatch.bg})`}
-                aria-label={`${swatch.label} color`}
+                title={`${swatchLabel} (${swatch.bg})`}
+                aria-label={t("style.swatchAriaLabel", { label: swatchLabel })}
                 onClick={() =>
                   update({
                     bgColor: swatch.bg,
@@ -173,14 +210,14 @@ export function StyleControls({
           })}
 
           <label
-            title="Pick custom color"
+            title={t("style.customColorTitle")}
             className="swatch-btn relative flex h-10 w-10 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-dashed border-zinc-600 bg-zinc-900 text-zinc-300 hover:border-zinc-400 focus-within:ring-2 focus-within:ring-emerald-400/90 focus-within:ring-offset-2 focus-within:ring-offset-zinc-900"
           >
             <input
               type="color"
               value={config.bgColor}
               onChange={(e) => handleCustomColor(e.target.value)}
-              aria-label="Custom background color"
+              aria-label={t("style.customColorAriaLabel")}
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             />
             <span
@@ -195,7 +232,9 @@ export function StyleControls({
       {/* Typography & alignment */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <p className="text-xs font-medium text-zinc-300">Font size</p>
+          <p className="text-xs font-medium text-zinc-300">
+            {t("style.fontSize")}
+          </p>
           <div className="grid grid-cols-4 gap-1 rounded-xl border border-zinc-800 bg-zinc-950 p-1">
             {FONT_SIZE_OPTIONS.map((option) => {
               const active = config.fontSize === option.value;
@@ -212,7 +251,7 @@ export function StyleControls({
                       : "text-zinc-500 hover:text-zinc-300"
                   }`}
                 >
-                  {option.label}
+                  {option.value === "auto" ? t("style.fontAuto") : option.label}
                 </button>
               );
             })}
@@ -220,7 +259,9 @@ export function StyleControls({
         </div>
 
         <div className="space-y-2">
-          <p className="text-xs font-medium text-zinc-300">Alignment</p>
+          <p className="text-xs font-medium text-zinc-300">
+            {t("style.alignment")}
+          </p>
           <div className="grid grid-cols-2 gap-1 rounded-xl border border-zinc-800 bg-zinc-950 p-1">
             <button
               type="button"
@@ -234,7 +275,7 @@ export function StyleControls({
               }`}
             >
               <AlignLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              Left
+              {t("style.alignLeft")}
             </button>
             <button
               type="button"
@@ -248,7 +289,7 @@ export function StyleControls({
               }`}
             >
               <AlignCenter className="h-3.5 w-3.5" aria-hidden="true" />
-              Center
+              {t("style.alignCenter")}
             </button>
           </div>
         </div>
@@ -270,7 +311,7 @@ export function StyleControls({
             onChange={(e) => update({ roundedCorners: e.target.checked })}
             className="h-3.5 w-3.5 accent-emerald-500"
           />
-          Rounded corners
+          {t("style.roundedCorners")}
         </label>
 
         {isSpotifyMetadata ? (
@@ -283,10 +324,10 @@ export function StyleControls({
                 readOnly
                 className="h-3.5 w-3.5 accent-emerald-500"
               />
-              <span translate="no">Spotify</span> attribution
+              {t("style.spotifyAttribution")}
             </label>
             <span className="text-[11px] text-zinc-500">
-              Watermark required for <span translate="no">Spotify</span> metadata
+              {t("style.spotifyWatermarkNote")}
             </span>
           </div>
         ) : (
@@ -297,7 +338,7 @@ export function StyleControls({
               onChange={(e) => update({ showFooter: e.target.checked })}
               className="h-3.5 w-3.5 accent-emerald-500"
             />
-            Show footer
+            {t("style.showFooter")}
           </label>
         )}
       </div>

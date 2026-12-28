@@ -35,11 +35,12 @@ A fast, zero-login lyrics card generator with no self-branding watermark that re
   - Automatic LRCLIB lyrics fetching with LRC timestamp stripping, instrumental track handling, unlimited multi-line selection (click and range selection), and inline manual lyrics editing.
   - Automatic cover-art color extraction with WCAG 2.1 contrast-aware text color calculation, solid/gradient fills, custom color picker, text alignment, font-size presets, and `Auto`, `1:1`, `9:16`, and `16:9` aspect ratios.
   - Deterministic HTML5 Canvas 2D WYSIWYG rendering with PNG download and clipboard image copy.
+  - Localized UI (`en-US` and `ru`) backed by JSON locale files with a header language switcher, browser-language detection, and `localStorage` persistence.
   - One-click English and Cyrillic sample tracks for immediate preview.
 - **Hard constraints:**
   - Stateless web app: no user accounts, no login wall, and no database.
   - Free to use with no Lyrics Card Studio watermark stamped on exported cards.
-  - English-only UI; card lyrics must support both Latin and Cyrillic scripts (including manual edits and translations).
+  - Multi-language UI via JSON dictionaries (`en-US` and `ru`, easily extended by registering new JSON files); card lyrics must support both Latin and Cyrillic scripts (including manual edits and translations).
   - Mobile web usability is on par with desktop web usability.
   - Mandatory Spotify Design Guidelines compliance: show the monochrome Spotify logo watermark on exported cards and an "Open on Spotify" link in the UI whenever track metadata originates from Spotify (Web API or oEmbed); hide the Spotify watermark for iTunes fallback tracks; keep the Spotify trademark and LRCLIB attribution notice.
   - SSRF-safe server-side artwork proxy (`https:` only, allowlisted hosts `*.scdn.co`, `*.spotifycdn.com`, `*.mzstatic.com`, `image/*` check, 5 MB limit) to keep Canvas exports untainted.

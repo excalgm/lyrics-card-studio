@@ -2,12 +2,24 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, Loader2, Link2, Music2, Search, X } from "lucide-react";
-import type { TrackMetadata, TrackSearchResponse } from "@/lib/types";
+import type {
+  TrackMetadata,
+  TrackSearchErrorCode,
+  TrackSearchResponse,
+} from "@/lib/types";
 import {
   getProxiedImageUrl,
   isSpotifyInput,
   isSpotifyMetadataTrack,
 } from "@/lib/spotify-url";
+import { useI18n } from "@/lib/i18n/I18nProvider";
+import type { MessageKey } from "@/lib/i18n/registry";
+
+const SEARCH_ERROR_KEYS: Record<TrackSearchErrorCode, MessageKey> = {
+  invalid_spotify_link: "search.invalidSpotifyLink",
+  track_not_found: "search.trackNotFound",
+  tracks_fetch_failed: "search.fetchFailed",
+};
 
 interface TrackSearchBarProps {
   selectedTrack: TrackMetadata | null;
@@ -27,10 +39,11 @@ export function TrackSearchBar({
   onSelectTrack,
   onClearTrack,
 }: TrackSearchBarProps) {
+  const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<TrackMetadata[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [errorKey, setErrorKey] = useState<MessageKey | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
@@ -62,7 +75,7 @@ export function TrackSearchBar({
     requestIdRef.current += 1;
     abortRef.current?.abort();
     setResults([]);
-    setError(null);
+    setErrorKey(null);
     setIsLoading(false);
     setIsOpen(false);
     setHighlightedIndex(-1);
@@ -87,7 +100,7 @@ export function TrackSearchBar({
       abortRef.current = controller;
 
       setIsLoading(true);
-      setError(null);
+      setErrorKey(null);
       setIsOpen(true);
 
       try {
@@ -102,7 +115,11 @@ export function TrackSearchBar({
         if (!response.ok || data.error) {
           setResults([]);
           setHighlightedIndex(-1);
-          setError(data.error ?? "Could not find matching tracks.");
+          setErrorKey(
+            data.errorCode
+              ? SEARCH_ERROR_KEYS[data.errorCode]
+              : "search.notFound"
+          );
           return;
         }
 
@@ -114,14 +131,14 @@ export function TrackSearchBar({
           setIsOpen(false);
           setHighlightedIndex(-1);
         } else if (data.tracks.length === 0) {
-          setError("No tracks found. Try another query or paste a Spotify link.");
+          setErrorKey("search.noMatches");
         }
       } catch (err) {
         if ((err as Error).name === "AbortError") return;
         if (requestId !== requestIdRef.current) return;
         setResults([]);
         setHighlightedIndex(-1);
-        setError("Network error while searching for tracks.");
+        setErrorKey("search.networkError");
       } finally {
         if (requestId === requestIdRef.current) {
           setIsLoading(false);
@@ -169,7 +186,7 @@ export function TrackSearchBar({
   const handleSelect = (track: TrackMetadata) => {
     onSelectTrack(track);
     setIsOpen(false);
-    setError(null);
+    setErrorKey(null);
     setHighlightedIndex(-1);
   };
 
@@ -178,7 +195,8 @@ export function TrackSearchBar({
     resetSearchState();
   };
 
-  const isDropdownVisible = isOpen && (results.length > 0 || Boolean(error) || isLoading);
+  const isDropdownVisible =
+    isOpen && (results.length > 0 || Boolean(errorKey) || isLoading);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {
@@ -224,7 +242,7 @@ export function TrackSearchBar({
         htmlFor="track-search-input"
         className="block text-xs font-semibold uppercase tracking-wider text-zinc-400"
       >
-        Track
+        {t("search.label")}
       </label>
 
       <div className="relative">
@@ -262,16 +280,16 @@ export function TrackSearchBar({
               requestIdRef.current += 1;
               abortRef.current?.abort();
               setResults([]);
-              setError(null);
+              setErrorKey(null);
               setIsLoading(false);
               setHighlightedIndex(-1);
             }
           }}
           onFocus={() => {
-            if (results.length > 0 || error) setIsOpen(true);
+            if (results.length > 0 || errorKey) setIsOpen(true);
           }}
           onKeyDown={handleKeyDown}
-          placeholder="Search song or artist, or paste a Spotify link…"
+          placeholder={t("search.placeholder")}
           autoComplete="off"
           className="w-full rounded-xl border border-zinc-700/80 bg-zinc-950/90 py-3 pl-10 pr-10 text-sm text-zinc-100 placeholder:text-zinc-500 transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out)] focus-visible:border-emerald-500/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/25 [&::-webkit-search-cancel-button]:hidden"
         />
@@ -281,7 +299,7 @@ export function TrackSearchBar({
             type="button"
             data-pressable
             onClick={handleClear}
-            aria-label="Clear search"
+            aria-label={t("search.clearAriaLabel")}
             className="absolute inset-y-0 right-2.5 flex items-center rounded-lg px-1.5 text-zinc-500 transition-[transform,color] duration-150 ease-[var(--ease-out)] hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.94]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -292,7 +310,7 @@ export function TrackSearchBar({
           <div
             id="track-search-listbox"
             role="listbox"
-            aria-label="Track search results"
+            aria-label={t("search.resultsAriaLabel")}
             className="dropdown-popover overscroll-contain absolute left-0 right-0 top-[calc(100%+8px)] z-40 max-h-80 overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950/95 p-1.5 shadow-2xl backdrop-blur-lg"
           >
             {isLoading && results.length === 0 && (
@@ -302,14 +320,14 @@ export function TrackSearchBar({
                   aria-hidden="true"
                 />
                 <span>
-                  {looksLikeLink ? "Resolving Spotify link…" : "Searching tracks…"}
+                  {looksLikeLink ? t("search.resolvingLink") : t("search.searching")}
                 </span>
               </div>
             )}
 
-            {error && !isLoading && (
+            {errorKey && !isLoading && (
               <div role="status" className="px-3 py-3 text-sm text-zinc-400">
-                {error}
+                {t(errorKey)}
               </div>
             )}
 
@@ -375,7 +393,7 @@ export function TrackSearchBar({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={getProxiedImageUrl(selectedTrack.coverUrl)}
-              alt={`${selectedTrack.title} album cover`}
+              alt={t("search.coverAlt", { title: selectedTrack.title })}
               width={56}
               height={56}
               className="h-14 w-14 shrink-0 rounded-lg bg-zinc-800 object-cover shadow-md"
@@ -421,7 +439,7 @@ export function TrackSearchBar({
                   type="button"
                   data-pressable
                   onClick={onClearTrack}
-                  aria-label="Clear selected track"
+                  aria-label={t("search.clearSelectedAriaLabel")}
                   className="rounded-md p-1 text-zinc-500 transition-[transform,background-color,color] duration-150 ease-[var(--ease-out)] hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.94]"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -435,7 +453,7 @@ export function TrackSearchBar({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 rounded text-[11px] font-medium text-emerald-400 transition-colors duration-150 ease-[var(--ease-out)] hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80"
               >
-                <span>Open on Spotify</span>
+                <span>{t("search.openOnSpotify")}</span>
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </a>
             )}

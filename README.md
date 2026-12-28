@@ -14,6 +14,7 @@ A web application for generating Spotify-style shareable lyrics cards without th
 - **Automatic lyrics fetching**: Fetches plain and synced lyrics via [LRCLIB](https://lrclib.net) (stripping LRC timestamps automatically).
 - **Cover-derived color palettes**: Extracts dominant and accent colors from album artwork with WCAG 2.1 contrast-aware text color selection.
 - **WYSIWYG Canvas rendering & export**: Renders previews and exports from the same HTML5 Canvas 2D renderer (`Auto`, `1:1`, `9:16`, `16:9`) with PNG download and clipboard copy.
+- **Extensible JSON localization**: Built-in `en-US` and `ru` UI translations with a header language switcher, browser-language auto-detection, and `localStorage` persistence.
 - **One-click sample tracks**: Includes built-in English and Cyrillic sample chips so you can preview the generator immediately.
 
 ## Tech Stack
@@ -50,6 +51,17 @@ If these variables are omitted, the app runs seamlessly in fallback mode using i
 - When track metadata comes from Spotify (Web API or oEmbed), generated cards automatically display a monochrome Spotify logo watermark per [Spotify Design Guidelines](https://developer.spotify.com/documentation/design) and the UI provides a direct **Open on Spotify** link.
 - When track metadata comes from the iTunes fallback, the Spotify watermark is hidden.
 - Spotify and the Spotify logo are registered trademarks of **Spotify AB**. All rights to the Spotify watermark belong to **Spotify AB**. Lyrics are provided by [LRCLIB](https://lrclib.net).
+
+## Localization
+
+UI copy lives in JSON dictionaries under `src/lib/i18n/locales/` (currently `en-US.json` and `ru.json`) with zero runtime i18n dependencies. The selected locale is stored in `localStorage` (`lyrics-card-studio:locale`) and falls back to `navigator.languages`, then `en-US`.
+
+To add a new language:
+
+1. Copy `src/lib/i18n/locales/en-US.json` to `src/lib/i18n/locales/<code>.json` and translate the string values while keeping keys and `{placeholders}` unchanged.
+2. Import the new file and add an entry (`{ code, label, shortLabel, messages }`) to `LOCALE_REGISTRY` in `src/lib/i18n/registry.ts`.
+
+The header language switcher updates automatically from `LOCALE_REGISTRY`, and `npm test` checks key parity, non-empty values, and placeholder consistency across all registered locales.
 
 ## Scripts
 

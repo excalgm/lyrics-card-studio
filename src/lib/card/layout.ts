@@ -5,6 +5,7 @@ export interface CardLayoutParams {
   lines: string[];
   fontSizePreset: FontSizePreset;
   showFooter: boolean;
+  emptyPlaceholder?: string;
   measureText: (text: string, fontSizePx: number) => number;
 }
 
@@ -161,11 +162,11 @@ export function computeCardLayout({
   lines,
   fontSizePreset,
   showFooter,
+  emptyPlaceholder = "Select lines to preview your card",
   measureText,
 }: CardLayoutParams): ComputedCardLayout {
   const { width, defaultHeight } = getBaseDimensions(aspectRatio);
-  const effectiveLines =
-    lines.length > 0 ? lines : ["Select lines to preview your card"];
+  const effectiveLines = lines.length > 0 ? lines : [emptyPlaceholder];
 
   const isWide = aspectRatio === "16:9";
   const isStory = aspectRatio === "9:16";

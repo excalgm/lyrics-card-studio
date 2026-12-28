@@ -66,6 +66,7 @@ src/
     page.tsx                    # Entry page mounting StudioWorkspace
   components/
     StudioWorkspace.tsx         # Main two-column workspace & state orchestration
+    LanguageSwitcher.tsx        # Header locale selector dropdown
     TrackSearchBar.tsx          # Search input + Spotify link paste handler
     LyricsSelector.tsx          # Unlimited multi-line selector & inline editor
     StyleControls.tsx           # Aspect ratio, palette swatches, typography controls
@@ -74,6 +75,12 @@ src/
     types.ts                    # Shared domain types
     spotify-url.ts              # Spotify URL/URI parser & artwork host allowlist
     lyrics-parser.ts            # LRC timestamp stripping & line normalization
+    i18n/
+      locales/
+        en-US.json              # Canonical English (US) message dictionary
+        ru.json                 # Russian message dictionary
+      registry.ts               # Locale registry, BCP 47 matcher, translator
+      I18nProvider.tsx          # Client context backed by useSyncExternalStore + localStorage
     card/
       colors.ts                 # HSL palette extraction & WCAG 2.1 contrast helpers
       layout.ts                 # Word wrapping & aspect-ratio layout math
@@ -88,6 +95,7 @@ src/
     __tests__/
       cache-policy.test.ts      # Cache policy & key normalization tests
       colors.test.ts            # Contrast & palette extraction tests
+      i18n.test.ts              # Locale parity, placeholder, and BCP 47 matching tests
       image-cache.test.ts       # Bounded LRU & request coalescing tests
       image-proxy.test.ts       # Image proxy MIME, CSP, redirect SSRF & size cap tests
       layout.test.ts            # Word wrapping, auto-scaling & overflow tests
@@ -105,4 +113,5 @@ src/
 - **No official Spotify lyrics API**: Spotify Web API does not expose lyrics. Fetch metadata/covers via Spotify (or iTunes/oEmbed fallback) and lyrics via LRCLIB (`https://lrclib.net`), with manual editing as a fallback.
 - **Next.js 16 `cacheComponents: true`**: Data fetching is dynamic by default. Do not export `runtime` or `dynamic` route segment configs in API route handlers.
 - **Multi-layer server-side caching**: Upstream JSON lookups (`search`, `resolve`, `lyrics`) go through `'use cache: remote'` wrappers in `src/lib/server/cached-api.ts` with normalized keys and conditional `cacheLife` profiles from `cache-policy.ts` (Vercel uses shared Runtime Cache; self-hosted Node.js falls back to Next.js's built-in 50 MB LRU). GET routes emit CDN-friendly `Cache-Control` headers (`s-maxage` + `stale-while-revalidate`; `no-store` on errors). `/api/image-proxy` uses a separate byte-bounded in-memory LRU (`image-cache.ts`, 20 MB total / 1 MB per entry) with in-flight request coalescing plus 7-day CDN caching (`s-maxage=604800, immutable`).
+- **Localization (i18n)**: Zero-dependency JSON dictionaries under `src/lib/i18n/locales/` registered in `LOCALE_REGISTRY` (`src/lib/i18n/registry.ts`). `I18nProvider` uses `useSyncExternalStore` with `DEFAULT_LOCALE` (`en-US`) as the SSR snapshot to avoid hydration mismatches, reads `localStorage` (`lyrics-card-studio:locale`) and `navigator.languages` on the client, and syncs `<html lang>` and `document.title`. Keep error/status/feedback states as typed `MessageKey` values (not pre-translated strings) so switching languages updates visible messages live. API search errors emit machine-readable `errorCode` values alongside English `error` fallbacks.
 - **React 19 effect hygiene**: Keep callback props used in debounced search effects inside refs (`onSelectTrackRef`, `onModeChangeRef`) and key `LyricsSelector` by `track.id` to avoid cascading renders or accidental re-fetches.

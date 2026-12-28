@@ -6,16 +6,26 @@ import type {
   CardConfig,
   PaletteSwatch,
   TrackMetadata,
+  TrackSearchErrorCode,
   TrackSearchResponse,
 } from "@/lib/types";
 import { DEFAULT_SWATCHES } from "@/lib/card/colors";
 import { isSpotifyMetadataTrack } from "@/lib/spotify-url";
+import { useI18n } from "@/lib/i18n/I18nProvider";
+import type { MessageKey } from "@/lib/i18n/registry";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { TrackSearchBar } from "@/components/TrackSearchBar";
 import { LyricsSelector } from "@/components/LyricsSelector";
 import { StyleControls } from "@/components/StyleControls";
 import { CardPreview } from "@/components/CardPreview";
 
 const GITHUB_REPO_URL = "https://github.com/excalgm/lyrics-card-studio";
+
+const SEARCH_ERROR_KEYS: Record<TrackSearchErrorCode, MessageKey> = {
+  invalid_spotify_link: "search.invalidSpotifyLink",
+  track_not_found: "search.trackNotFound",
+  tracks_fetch_failed: "search.fetchFailed",
+};
 
 const INITIAL_CONFIG: CardConfig = {
   aspectRatio: "auto",
@@ -36,17 +46,18 @@ const SAMPLE_QUERIES = [
 ];
 
 export function StudioWorkspace() {
+  const { t } = useI18n();
   const [selectedTrack, setSelectedTrack] = useState<TrackMetadata | null>(null);
   const [selectedLines, setSelectedLines] = useState<string[]>([]);
   const [swatches, setSwatches] = useState<PaletteSwatch[]>(DEFAULT_SWATCHES);
   const [cardConfig, setCardConfig] = useState<CardConfig>(INITIAL_CONFIG);
   const [loadingSample, setLoadingSample] = useState<string | null>(null);
-  const [sampleError, setSampleError] = useState<string | null>(null);
+  const [sampleErrorKey, setSampleErrorKey] = useState<MessageKey | null>(null);
 
   const selectedTrackIdRef = useRef<string | null>(null);
 
   const handleSelectTrack = useCallback((track: TrackMetadata) => {
-    setSampleError(null);
+    setSampleErrorKey(null);
     if (selectedTrackIdRef.current !== track.id) {
       selectedTrackIdRef.current = track.id;
       setSelectedLines([]);
@@ -66,7 +77,7 @@ export function StudioWorkspace() {
     selectedTrackIdRef.current = null;
     setSelectedTrack(null);
     setSelectedLines([]);
-    setSampleError(null);
+    setSampleErrorKey(null);
   }, []);
 
   const handlePaletteExtracted = useCallback((nextSwatches: PaletteSwatch[]) => {
@@ -83,22 +94,24 @@ export function StudioWorkspace() {
 
   const handleLoadSample = async (query: string) => {
     setLoadingSample(query);
-    setSampleError(null);
+    setSampleErrorKey(null);
     try {
       const response = await fetch(
         `/api/tracks/search?q=${encodeURIComponent(query)}`
       );
       const data = (await response.json()) as TrackSearchResponse;
       if (!response.ok || data.error || data.tracks.length === 0) {
-        setSampleError(
-          data.error ?? "Could not load that sample track. Please try searching manually."
+        setSampleErrorKey(
+          data.errorCode
+            ? SEARCH_ERROR_KEYS[data.errorCode]
+            : "samples.loadError"
         );
         return;
       }
       handleSelectTrack(data.tracks[0]);
     } catch (error) {
       console.error("Sample track load error:", error);
-      setSampleError("Network error while loading sample track. Please try again.");
+      setSampleErrorKey("samples.networkError");
     } finally {
       setLoadingSample(null);
     }
@@ -112,23 +125,33 @@ export function StudioWorkspace() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#09090b] text-zinc-100">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-emerald-500 focus:px-3.5 focus:py-2 focus:text-sm focus:font-semibold focus:text-zinc-950 focus:outline-none focus:ring-2 focus:ring-emerald-300"
+      >
+        {t("a11y.skipToMain")}
+      </a>
+
       <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-[#09090b]/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
               <Disc3 className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div>
-              <h1 className="text-sm font-bold tracking-tight text-zinc-100 sm:text-base">
-                Lyrics Card Studio
+            <div className="min-w-0">
+              <h1
+                translate="no"
+                className="truncate text-sm font-bold tracking-tight text-zinc-100 sm:text-base"
+              >
+                {t("header.title")}
               </h1>
-              <p className="text-xs text-zinc-400">
-                <span translate="no">Spotify</span>-style cards without the 5-line limit
+              <p className="truncate text-xs text-zinc-400">
+                {t("header.subtitle")}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {activeSourceLabel && (
               <span
                 translate="no"
@@ -143,11 +166,12 @@ export function StudioWorkspace() {
                 {activeSourceLabel}
               </span>
             )}
+            <LanguageSwitcher />
             <a
               href={GITHUB_REPO_URL}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="View source on GitHub"
+              aria-label={t("header.githubAriaLabel")}
               data-pressable
               className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900/90 px-2.5 py-1 text-xs font-medium text-zinc-300 transition-[transform,background-color,border-color,color] duration-150 ease-[var(--ease-out)] hover:border-zinc-700 hover:bg-zinc-800/90 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.97] sm:px-3"
             >
@@ -183,7 +207,7 @@ export function StudioWorkspace() {
               {!selectedTrack && (
                 <div className="space-y-2.5 border-t border-zinc-800/70 pt-3.5">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-                    Try a sample track
+                    {t("samples.heading")}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {SAMPLE_QUERIES.map((sample) => {
@@ -208,9 +232,9 @@ export function StudioWorkspace() {
                       );
                     })}
                   </div>
-                  {sampleError && (
+                  {sampleErrorKey && (
                     <p role="alert" className="text-xs text-amber-300">
-                      {sampleError}
+                      {t(sampleErrorKey)}
                     </p>
                   )}
                 </div>
@@ -253,16 +277,9 @@ export function StudioWorkspace() {
 
       <footer className="border-t border-zinc-800/70 bg-[#09090b]">
         <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-5 text-center text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left lg:px-8">
-          <p>
-            <span translate="no">Spotify</span> and the{" "}
-            <span translate="no">Spotify</span> logo are registered trademarks of{" "}
-            <span translate="no">Spotify AB</span>. All rights to the{" "}
-            <span translate="no">Spotify</span> watermark belong to{" "}
-            <span translate="no">Spotify AB</span>. This project is an independent
-            tool and is not affiliated with <span translate="no">Spotify</span>.
-          </p>
+          <p>{t("footer.trademarkNotice")}</p>
           <p className="shrink-0">
-            Lyrics are provided by <span translate="no">LRCLIB</span>.{" · "}
+            {t("footer.lyricsCredit")}{" · "}
             <a
               href={GITHUB_REPO_URL}
               target="_blank"

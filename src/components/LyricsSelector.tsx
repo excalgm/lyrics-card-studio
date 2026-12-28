@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Edit3, ExternalLink, Loader2, Music, RotateCcw, Save, X } from "lucide-react";
 import type { LyricsResult, TrackMetadata } from "@/lib/types";
 import { buildGeniusSearchUrl, normalizeLyricsLines } from "@/lib/lyrics-parser";
+import { useI18n } from "@/lib/i18n/I18nProvider";
+import type { MessageKey } from "@/lib/i18n/registry";
 
 interface LyricsSelectorProps {
   track: TrackMetadata;
@@ -16,10 +18,11 @@ export function LyricsSelector({
   selectedLines,
   onSelectedLinesChange,
 }: LyricsSelectorProps) {
+  const { t } = useI18n();
   const [lines, setLines] = useState<string[]>([]);
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [statusKey, setStatusKey] = useState<MessageKey | null>(null);
   const [isInstrumental, setIsInstrumental] = useState(false);
   const [lyricsSource, setLyricsSource] = useState<"lrclib" | "manual">("lrclib");
   const [isEditing, setIsEditing] = useState(false);
@@ -69,9 +72,7 @@ export function LyricsSelector({
           setLines([]);
           setSelectedIndices([]);
           onSelectedLinesChange([]);
-          setStatusMessage(
-            "This track is marked as instrumental. You can still add custom text."
-          );
+          setStatusKey("lyrics.instrumentalStatus");
           return;
         }
 
@@ -80,14 +81,12 @@ export function LyricsSelector({
           setLines([]);
           setSelectedIndices([]);
           onSelectedLinesChange([]);
-          setStatusMessage(
-            data.error ?? "Lyrics were not found in LRCLIB. Paste or type them manually."
-          );
+          setStatusKey("lyrics.notFoundStatus");
           return;
         }
 
         setIsInstrumental(false);
-        setStatusMessage(null);
+        setStatusKey(null);
         setLines(data.lines);
         setDraftText(data.lines.join("\n"));
 
@@ -100,7 +99,7 @@ export function LyricsSelector({
         setLines([]);
         setSelectedIndices([]);
         onSelectedLinesChange([]);
-        setStatusMessage("Could not load lyrics. Paste or type them manually.");
+        setStatusKey("lyrics.fetchErrorStatus");
       } finally {
         if (!cancelled) {
           setIsLoading(false);
@@ -171,11 +170,7 @@ export function LyricsSelector({
     setLines(nextLines);
     setLyricsSource("manual");
     setIsInstrumental(false);
-    setStatusMessage(
-      nextLines.length === 0
-        ? "No lyrics entered yet. Click Edit lyrics to add lines."
-        : null
-    );
+    setStatusKey(nextLines.length === 0 ? "lyrics.emptyManualStatus" : null);
     setIsEditing(false);
 
     if (nextLines.length === 0) {
@@ -206,17 +201,17 @@ export function LyricsSelector({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-            Lyrics
+            {t("lyrics.heading")}
           </h2>
           <span
             aria-live="polite"
             className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-emerald-300 ring-1 ring-emerald-500/25"
           >
-            {selectedLines.length} selected
+            {t("lyrics.selectedCount", { count: selectedLines.length })}
           </span>
           {lyricsSource === "manual" && (
             <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-zinc-300">
-              Edited
+              {t("lyrics.editedBadge")}
             </span>
           )}
         </div>
@@ -230,7 +225,7 @@ export function LyricsSelector({
                 onClick={handleSelectAll}
                 className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-300 transition-[transform,background-color,border-color,color] duration-150 ease-[var(--ease-out)] hover:border-zinc-700 hover:bg-zinc-800 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.97]"
               >
-                Select all
+                {t("lyrics.selectAll")}
               </button>
               <button
                 type="button"
@@ -239,7 +234,7 @@ export function LyricsSelector({
                 className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-400 transition-[transform,background-color,border-color,color] duration-150 ease-[var(--ease-out)] hover:border-zinc-700 hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.97]"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                Clear
+                {t("lyrics.clear")}
               </button>
             </>
           )}
@@ -252,7 +247,7 @@ export function LyricsSelector({
               className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-800/80 px-2.5 py-1 text-xs font-medium text-zinc-200 transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hover:bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.97]"
             >
               <Edit3 className="h-3 w-3" aria-hidden="true" />
-              Edit lyrics
+              {t("lyrics.edit")}
             </button>
           ) : (
             <>
@@ -263,7 +258,7 @@ export function LyricsSelector({
                 className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-400 transition-[transform,background-color,color] duration-150 ease-[var(--ease-out)] hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.97]"
               >
                 <X className="h-3 w-3" aria-hidden="true" />
-                Cancel
+                {t("lyrics.cancel")}
               </button>
               <button
                 type="button"
@@ -272,7 +267,7 @@ export function LyricsSelector({
                 className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-2.5 py-1 text-xs font-semibold text-zinc-950 transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 active:scale-[0.97]"
               >
                 <Save className="h-3 w-3" aria-hidden="true" />
-                Save lyrics
+                {t("lyrics.save")}
               </button>
             </>
           )}
@@ -289,9 +284,7 @@ export function LyricsSelector({
             className="h-4 w-4 animate-spin text-emerald-400"
             aria-hidden="true"
           />
-          <span>
-            Fetching lyrics from <span translate="no">LRCLIB</span>…
-          </span>
+          <span>{t("lyrics.loading")}</span>
         </div>
       ) : isEditing ? (
         <div className="space-y-2">
@@ -300,20 +293,20 @@ export function LyricsSelector({
             onChange={(e) => setDraftText(e.target.value)}
             onKeyDown={handleEditorKeyDown}
             rows={10}
-            placeholder="Paste or edit lyrics here (one line per row)…"
-            aria-label="Manual lyrics editor"
+            placeholder={t("lyrics.editorPlaceholder")}
+            aria-label={t("lyrics.editorAriaLabel")}
             className="w-full resize-y rounded-xl border border-zinc-700 bg-zinc-950/90 p-3.5 text-sm leading-relaxed text-zinc-100 placeholder:text-zinc-500 transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out)] focus-visible:border-emerald-500/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/25"
           />
           <p className="text-xs text-zinc-500">
-            One line per row. Press{" "}
+            {t("lyrics.editorHintBeforeSave")}{" "}
             <kbd className="rounded border border-zinc-700 bg-zinc-900 px-1 py-0.5 font-mono text-[10px] text-zinc-300">
               ⌘/Ctrl + Enter
             </kbd>{" "}
-            to save, or{" "}
+            {t("lyrics.editorHintBeforeCancel")}{" "}
             <kbd className="rounded border border-zinc-700 bg-zinc-900 px-1 py-0.5 font-mono text-[10px] text-zinc-300">
               Esc
             </kbd>{" "}
-            to cancel.
+            {t("lyrics.editorHintAfterCancel")}
           </p>
         </div>
       ) : lines.length === 0 ? (
@@ -322,8 +315,8 @@ export function LyricsSelector({
             <Music className="h-4 w-4 text-zinc-500" aria-hidden="true" />
             <span>
               {isInstrumental
-                ? "Instrumental track"
-                : (statusMessage ?? "No lyrics available yet.")}
+                ? t("lyrics.instrumentalBadge")
+                : t(statusKey ?? "lyrics.emptyFallbackStatus")}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -334,7 +327,7 @@ export function LyricsSelector({
               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/30 transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-emerald-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.97]"
             >
               <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-              Paste lyrics manually
+              {t("lyrics.pasteManually")}
             </button>
             {geniusSearchUrl && (
               <a
@@ -342,12 +335,12 @@ export function LyricsSelector({
                 target="_blank"
                 rel="noopener noreferrer"
                 data-pressable
-                aria-label={`Find "${track.title}" on Genius (opens in a new tab)`}
+                aria-label={t("lyrics.findOnGeniusAriaLabel", {
+                  title: track.title,
+                })}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800/80 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hover:bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 active:scale-[0.97]"
               >
-                <span>
-                  Find on <span translate="no">Genius</span>
-                </span>
+                <span>{t("lyrics.findOnGenius")}</span>
                 <ExternalLink
                   className="h-3.5 w-3.5 text-zinc-400"
                   aria-hidden="true"
@@ -390,11 +383,11 @@ export function LyricsSelector({
             })}
           </div>
           <p className="text-[11px] text-zinc-500">
-            Click lines to toggle (no 5-line limit). Hold{" "}
+            {t("lyrics.selectionHintBeforeKey")}{" "}
             <kbd className="rounded border border-zinc-700 bg-zinc-900 px-1 py-0.5 font-mono text-[10px] text-zinc-300">
               Shift
             </kbd>{" "}
-            + click to select a range.
+            {t("lyrics.selectionHintAfterKey")}
           </p>
         </div>
       )}

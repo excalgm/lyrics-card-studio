@@ -6,6 +6,8 @@ import type { CardConfig, PaletteSwatch, TrackMetadata } from "@/lib/types";
 import { getProxiedImageUrl } from "@/lib/spotify-url";
 import { DEFAULT_SWATCHES, extractPaletteFromImage } from "@/lib/card/colors";
 import { exportCardToBlob, renderLyricsCard } from "@/lib/card/renderer";
+import { useI18n } from "@/lib/i18n/I18nProvider";
+import type { MessageKey } from "@/lib/i18n/registry";
 
 interface CardPreviewProps {
   track: TrackMetadata | null;
@@ -27,6 +29,8 @@ export function CardPreview({
   config,
   onPaletteExtracted,
 }: CardPreviewProps) {
+  const { t } = useI18n();
+  const emptyCardPlaceholder = t("preview.emptyCardPlaceholder");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onPaletteRef = useRef(onPaletteExtracted);
   const feedbackTimerRef = useRef<number | null>(null);
@@ -43,7 +47,7 @@ export function CardPreview({
   const [copyStatus, setCopyStatus] = useState<
     "idle" | "copied" | "downloaded" | "error"
   >("idle");
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const [feedbackKey, setFeedbackKey] = useState<MessageKey | null>(null);
 
   useEffect(() => {
     onPaletteRef.current = onPaletteExtracted;
@@ -103,6 +107,7 @@ export function CardPreview({
       coverImage: activeCover,
       lines,
       config,
+      emptyPlaceholder: emptyCardPlaceholder,
     })
       .then((layout) => {
         if (!cancelled) {
@@ -117,20 +122,20 @@ export function CardPreview({
     return () => {
       cancelled = true;
     };
-  }, [track, loadedCover, lines, config]);
+  }, [track, loadedCover, lines, config, emptyCardPlaceholder]);
 
   const showTemporaryFeedback = (
     status: "copied" | "downloaded" | "error",
-    message: string
+    key: MessageKey
   ) => {
     if (feedbackTimerRef.current !== null) {
       window.clearTimeout(feedbackTimerRef.current);
     }
     setCopyStatus(status);
-    setFeedbackMessage(message);
+    setFeedbackKey(key);
     feedbackTimerRef.current = window.setTimeout(() => {
       setCopyStatus("idle");
-      setFeedbackMessage(null);
+      setFeedbackKey(null);
       feedbackTimerRef.current = null;
     }, 2600);
   };
@@ -153,10 +158,10 @@ export function CardPreview({
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showTemporaryFeedback("downloaded", "PNG downloaded.");
+      showTemporaryFeedback("downloaded", "preview.feedbackDownloaded");
     } catch (error) {
       console.error("PNG download failed:", error);
-      showTemporaryFeedback("error", "Could not export PNG.");
+      showTemporaryFeedback("error", "preview.feedbackExportError");
     } finally {
       setIsExporting(false);
     }
@@ -171,10 +176,7 @@ export function CardPreview({
       !navigator.clipboard ||
       typeof ClipboardItem === "undefined"
     ) {
-      showTemporaryFeedback(
-        "error",
-        "Clipboard image copy is not supported here. Use Download PNG."
-      );
+      showTemporaryFeedback("error", "preview.feedbackClipboardUnsupported");
       return;
     }
 
@@ -184,13 +186,10 @@ export function CardPreview({
       await navigator.clipboard.write([
         new ClipboardItem({ "image/png": exportCardToBlob(canvas) }),
       ]);
-      showTemporaryFeedback("copied", "PNG copied to clipboard.");
+      showTemporaryFeedback("copied", "preview.feedbackCopied");
     } catch (error) {
       console.error("Clipboard copy failed:", error);
-      showTemporaryFeedback(
-        "error",
-        "Clipboard access denied. Use Download PNG instead."
-      );
+      showTemporaryFeedback("error", "preview.feedbackClipboardDenied");
     } finally {
       setIsExporting(false);
     }
@@ -206,12 +205,10 @@ export function CardPreview({
           <Disc3 className="h-6 w-6" />
         </div>
         <h2 className="mt-4 text-balance text-base font-semibold text-zinc-200">
-          Live Canvas Preview
+          {t("preview.emptyHeading")}
         </h2>
         <p className="mt-1 max-w-sm text-sm text-zinc-400">
-          Search for a song, pick a sample track, or paste a{" "}
-          <span translate="no">Spotify</span> link to generate a high-resolution
-          lyrics card.
+          {t("preview.emptyDescription")}
         </p>
       </div>
     );
@@ -222,7 +219,7 @@ export function CardPreview({
       <div className="space-y-4 rounded-2xl border border-zinc-800/80 bg-zinc-900/40 p-4 sm:p-6">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-            Live Preview
+            {t("preview.heading")}
           </h2>
           {dimensions && (
             <span className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[11px] font-medium tabular-nums text-zinc-400">
@@ -235,7 +232,10 @@ export function CardPreview({
           <canvas
             ref={canvasRef}
             role="img"
-            aria-label={`${track.title} by ${track.artists.join(", ")} lyrics card preview`}
+            aria-label={t("preview.canvasAriaLabel", {
+              title: track.title,
+              artists: track.artists.join(", "),
+            })}
             className="h-auto max-h-[62vh] w-auto max-w-full shadow-2xl"
           />
         </div>
@@ -245,7 +245,7 @@ export function CardPreview({
             role="status"
             className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-center text-xs text-amber-200"
           >
-            Some lines didn&apos;t fit in {config.aspectRatio}. Switch to Auto or select fewer lines.
+            {t("preview.truncatedWarning", { ratio: config.aspectRatio })}
           </p>
         )}
 
@@ -264,7 +264,9 @@ export function CardPreview({
             ) : (
               <Download className="h-4 w-4" aria-hidden="true" />
             )}
-            {copyStatus === "downloaded" ? "Downloaded!" : "Download PNG"}
+            {copyStatus === "downloaded"
+              ? t("preview.downloaded")
+              : t("preview.downloadPng")}
           </button>
 
           <button
@@ -277,12 +279,12 @@ export function CardPreview({
             {copyStatus === "copied" ? (
               <>
                 <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-                Copied!
+                {t("preview.copied")}
               </>
             ) : (
               <>
                 <Copy className="h-4 w-4" aria-hidden="true" />
-                Copy Image
+                {t("preview.copyImage")}
               </>
             )}
           </button>
@@ -293,10 +295,10 @@ export function CardPreview({
         role="status"
         aria-live="polite"
         className={`min-h-5 text-center text-xs font-medium transition-opacity duration-150 ease-[var(--ease-out)] ${
-          feedbackMessage ? "opacity-100" : "opacity-0"
+          feedbackKey ? "opacity-100" : "opacity-0"
         } ${copyStatus === "error" ? "text-amber-300" : "text-emerald-300"}`}
       >
-        {feedbackMessage ?? "\u00A0"}
+        {feedbackKey ? t(feedbackKey) : "\u00A0"}
       </p>
     </div>
   );

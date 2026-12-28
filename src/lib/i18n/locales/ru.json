@@ -1,0 +1,120 @@
+{
+  "meta": {
+    "title": "Lyrics Card Studio"
+  },
+  "a11y": {
+    "skipToMain": "Перейти к основному содержимому"
+  },
+  "language": {
+    "label": "Язык",
+    "switchLanguage": "Сменить язык"
+  },
+  "header": {
+    "title": "Lyrics Card Studio",
+    "subtitle": "Карточки в стиле Spotify без лимита в 5 строк",
+    "githubAriaLabel": "Исходный код на GitHub"
+  },
+  "samples": {
+    "heading": "Попробуйте пример",
+    "loadError": "Не удалось загрузить этот трек. Попробуйте найти его вручную.",
+    "networkError": "Ошибка сети при загрузке примера. Попробуйте ещё раз."
+  },
+  "search": {
+    "label": "Трек",
+    "placeholder": "Найдите песню или исполнителя либо вставьте ссылку Spotify…",
+    "clearAriaLabel": "Очистить поиск",
+    "resultsAriaLabel": "Результаты поиска треков",
+    "resolvingLink": "Определяем ссылку Spotify…",
+    "searching": "Ищем треки…",
+    "notFound": "Подходящие треки не найдены.",
+    "noMatches": "Треки не найдены. Попробуйте другой запрос или вставьте ссылку Spotify.",
+    "networkError": "Ошибка сети при поиске треков.",
+    "invalidSpotifyLink": "Не удалось распознать трек Spotify по этой ссылке.",
+    "trackNotFound": "Трек не найден.",
+    "fetchFailed": "Не удалось загрузить треки. Попробуйте ещё раз.",
+    "coverAlt": "Обложка альбома {title}",
+    "clearSelectedAriaLabel": "Убрать выбранный трек",
+    "openOnSpotify": "Открыть в Spotify"
+  },
+  "lyrics": {
+    "heading": "Текст песни",
+    "selectedCount": "Выбрано: {count}",
+    "editedBadge": "Изменён",
+    "selectAll": "Выбрать всё",
+    "clear": "Сбросить",
+    "edit": "Редактировать",
+    "cancel": "Отмена",
+    "save": "Сохранить",
+    "loading": "Загружаем текст из LRCLIB…",
+    "editorPlaceholder": "Вставьте или отредактируйте текст (по одной строке на абзац)…",
+    "editorAriaLabel": "Редактор текста песни",
+    "editorHintBeforeSave": "По одной строке. Нажмите",
+    "editorHintBeforeCancel": "чтобы сохранить, или",
+    "editorHintAfterCancel": "чтобы отменить.",
+    "instrumentalStatus": "Трек отмечен как инструментальный. Вы всё равно можете добавить свой текст.",
+    "instrumentalBadge": "Инструментальный трек",
+    "notFoundStatus": "Текст не найден в LRCLIB. Вставьте или введите его вручную.",
+    "fetchErrorStatus": "Не удалось загрузить текст. Вставьте или введите его вручную.",
+    "emptyManualStatus": "Текст пока пуст. Нажмите «Редактировать», чтобы добавить строки.",
+    "emptyFallbackStatus": "Текста пока нет.",
+    "pasteManually": "Вставить текст вручную",
+    "findOnGenius": "Найти на Genius",
+    "findOnGeniusAriaLabel": "Найти «{title}» на Genius (откроется в новой вкладке)",
+    "selectionHintBeforeKey": "Нажимайте на строки, чтобы выбрать (без лимита в 5 строк). Удерживайте",
+    "selectionHintAfterKey": "+ клик для выбора диапазона."
+  },
+  "style": {
+    "heading": "Оформление",
+    "autoContrast": "Автоконтраст текста",
+    "aspectRatio": "Соотношение сторон",
+    "aspectAuto": "Авто",
+    "aspectAutoHint": "По контенту",
+    "aspectSquareHint": "1080×1080",
+    "aspectStoriesHint": "Сторис",
+    "aspectWideHint": "Широкий",
+    "colorPalette": "Палитра",
+    "fillSolid": "Сплошной",
+    "fillGradient": "Градиент",
+    "swatchAriaLabel": "Цвет: {label}",
+    "swatches": {
+      "vibrant": "Яркий с обложки",
+      "deep": "Глубокий тёмный",
+      "accent": "Акцент обложки",
+      "pastel": "Мягкий пастельный",
+      "dark-neutral": "Тёмный студийный",
+      "light-minimal": "Светлый бумажный"
+    },
+    "customColorTitle": "Выбрать свой цвет",
+    "customColorAriaLabel": "Свой цвет фона",
+    "fontSize": "Размер шрифта",
+    "fontAuto": "Авто",
+    "alignment": "Выравнивание",
+    "alignLeft": "Слева",
+    "alignCenter": "По центру",
+    "roundedCorners": "Скруглённые углы",
+    "spotifyAttribution": "Атрибуция Spotify",
+    "spotifyWatermarkNote": "Водяной знак обязателен для метаданных Spotify",
+    "showFooter": "Показывать подпись"
+  },
+  "preview": {
+    "emptyHeading": "Предпросмотр карточки",
+    "emptyDescription": "Найдите песню, выберите пример или вставьте ссылку Spotify, чтобы создать карточку с текстом в высоком разрешении.",
+    "heading": "Предпросмотр",
+    "canvasAriaLabel": "Предпросмотр карточки с текстом песни {title} — {artists}",
+    "emptyCardPlaceholder": "Выберите строки для предпросмотра",
+    "truncatedWarning": "Часть строк не поместилась в {ratio}. Переключитесь на «Авто» или выберите меньше строк.",
+    "downloadPng": "Скачать PNG",
+    "downloaded": "Скачано!",
+    "copyImage": "Копировать",
+    "copied": "Скопировано!",
+    "feedbackDownloaded": "PNG скачан.",
+    "feedbackExportError": "Не удалось экспортировать PNG.",
+    "feedbackClipboardUnsupported": "Копирование изображений не поддерживается. Используйте «Скачать PNG».",
+    "feedbackCopied": "PNG скопирован в буфер обмена.",
+    "feedbackClipboardDenied": "Нет доступа к буферу обмена. Используйте «Скачать PNG»."
+  },
+  "footer": {
+    "trademarkNotice": "Spotify и логотип Spotify являются зарегистрированными товарными знаками Spotify AB. Все права на водяной знак Spotify принадлежат Spotify AB. Этот проект является независимым инструментом и не связан со Spotify.",
+    "lyricsCredit": "Тексты предоставлены LRCLIB."
+  }
+}

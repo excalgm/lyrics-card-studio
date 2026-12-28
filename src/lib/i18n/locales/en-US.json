@@ -1,0 +1,120 @@
+{
+  "meta": {
+    "title": "Lyrics Card Studio"
+  },
+  "a11y": {
+    "skipToMain": "Skip to main content"
+  },
+  "language": {
+    "label": "Language",
+    "switchLanguage": "Switch language"
+  },
+  "header": {
+    "title": "Lyrics Card Studio",
+    "subtitle": "Spotify-style cards without the 5-line limit",
+    "githubAriaLabel": "View source on GitHub"
+  },
+  "samples": {
+    "heading": "Try a sample track",
+    "loadError": "Could not load that sample track. Please try searching manually.",
+    "networkError": "Network error while loading sample track. Please try again."
+  },
+  "search": {
+    "label": "Track",
+    "placeholder": "Search song or artist, or paste a Spotify link…",
+    "clearAriaLabel": "Clear search",
+    "resultsAriaLabel": "Track search results",
+    "resolvingLink": "Resolving Spotify link…",
+    "searching": "Searching tracks…",
+    "notFound": "Could not find matching tracks.",
+    "noMatches": "No tracks found. Try another query or paste a Spotify link.",
+    "networkError": "Network error while searching for tracks.",
+    "invalidSpotifyLink": "Could not resolve a valid Spotify track from that link.",
+    "trackNotFound": "Track not found.",
+    "fetchFailed": "Failed to fetch tracks right now. Please try again.",
+    "coverAlt": "{title} album cover",
+    "clearSelectedAriaLabel": "Clear selected track",
+    "openOnSpotify": "Open on Spotify"
+  },
+  "lyrics": {
+    "heading": "Lyrics",
+    "selectedCount": "{count} selected",
+    "editedBadge": "Edited",
+    "selectAll": "Select all",
+    "clear": "Clear",
+    "edit": "Edit lyrics",
+    "cancel": "Cancel",
+    "save": "Save lyrics",
+    "loading": "Fetching lyrics from LRCLIB…",
+    "editorPlaceholder": "Paste or edit lyrics here (one line per row)…",
+    "editorAriaLabel": "Manual lyrics editor",
+    "editorHintBeforeSave": "One line per row. Press",
+    "editorHintBeforeCancel": "to save, or",
+    "editorHintAfterCancel": "to cancel.",
+    "instrumentalStatus": "This track is marked as instrumental. You can still add custom text.",
+    "instrumentalBadge": "Instrumental track",
+    "notFoundStatus": "Lyrics were not found in LRCLIB. Paste or type them manually.",
+    "fetchErrorStatus": "Could not load lyrics. Paste or type them manually.",
+    "emptyManualStatus": "No lyrics entered yet. Click Edit lyrics to add lines.",
+    "emptyFallbackStatus": "No lyrics available yet.",
+    "pasteManually": "Paste lyrics manually",
+    "findOnGenius": "Find on Genius",
+    "findOnGeniusAriaLabel": "Find \"{title}\" on Genius (opens in a new tab)",
+    "selectionHintBeforeKey": "Click lines to toggle (no 5-line limit). Hold",
+    "selectionHintAfterKey": "+ click to select a range."
+  },
+  "style": {
+    "heading": "Style",
+    "autoContrast": "Auto-contrast text",
+    "aspectRatio": "Aspect ratio",
+    "aspectAuto": "Auto",
+    "aspectAutoHint": "Dynamic height",
+    "aspectSquareHint": "1080×1080",
+    "aspectStoriesHint": "Stories",
+    "aspectWideHint": "Widescreen",
+    "colorPalette": "Color palette",
+    "fillSolid": "Solid",
+    "fillGradient": "Gradient",
+    "swatchAriaLabel": "{label} color",
+    "swatches": {
+      "vibrant": "Cover Vibrant",
+      "deep": "Deep Moody",
+      "accent": "Cover Accent",
+      "pastel": "Soft Pastel",
+      "dark-neutral": "Studio Dark",
+      "light-minimal": "Paper Light"
+    },
+    "customColorTitle": "Pick custom color",
+    "customColorAriaLabel": "Custom background color",
+    "fontSize": "Font size",
+    "fontAuto": "Auto",
+    "alignment": "Alignment",
+    "alignLeft": "Left",
+    "alignCenter": "Center",
+    "roundedCorners": "Rounded corners",
+    "spotifyAttribution": "Spotify attribution",
+    "spotifyWatermarkNote": "Watermark required for Spotify metadata",
+    "showFooter": "Show footer"
+  },
+  "preview": {
+    "emptyHeading": "Live Canvas Preview",
+    "emptyDescription": "Search for a song, pick a sample track, or paste a Spotify link to generate a high-resolution lyrics card.",
+    "heading": "Live Preview",
+    "canvasAriaLabel": "{title} by {artists} lyrics card preview",
+    "emptyCardPlaceholder": "Select lines to preview your card",
+    "truncatedWarning": "Some lines didn't fit in {ratio}. Switch to Auto or select fewer lines.",
+    "downloadPng": "Download PNG",
+    "downloaded": "Downloaded!",
+    "copyImage": "Copy Image",
+    "copied": "Copied!",
+    "feedbackDownloaded": "PNG downloaded.",
+    "feedbackExportError": "Could not export PNG.",
+    "feedbackClipboardUnsupported": "Clipboard image copy is not supported here. Use Download PNG.",
+    "feedbackCopied": "PNG copied to clipboard.",
+    "feedbackClipboardDenied": "Clipboard access denied. Use Download PNG instead."
+  },
+  "footer": {
+    "trademarkNotice": "Spotify and the Spotify logo are registered trademarks of Spotify AB. All rights to the Spotify watermark belong to Spotify AB. This project is an independent tool and is not affiliated with Spotify.",
+    "lyricsCredit": "Lyrics are provided by LRCLIB."
+  }
+}

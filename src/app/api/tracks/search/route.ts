@@ -42,6 +42,7 @@ export async function GET(request: NextRequest) {
             tracks: [],
             mode: spotifyEnabled ? "spotify" : "fallback",
             error: "Could not resolve a valid Spotify track from that link.",
+            errorCode: "invalid_spotify_link",
           },
           {
             status: 404,
@@ -58,7 +59,9 @@ export async function GET(request: NextRequest) {
         {
           tracks: track ? [track] : [],
           mode: spotifyEnabled ? "spotify" : "fallback",
-          ...(track ? {} : { error: "Track not found." }),
+          ...(track
+            ? {}
+            : { error: "Track not found.", errorCode: "track_not_found" }),
         },
         {
           headers: {
@@ -95,6 +98,7 @@ export async function GET(request: NextRequest) {
         tracks: [],
         mode: spotifyEnabled ? "spotify" : "fallback",
         error: "Failed to fetch tracks right now. Please try again.",
+        errorCode: "tracks_fetch_failed",
       },
       {
         status: 502,
