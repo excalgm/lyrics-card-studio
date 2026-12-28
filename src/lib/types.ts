@@ -11,10 +11,16 @@ export interface TrackMetadata {
   source: TrackSource;
 }
 
+export type TrackSearchErrorCode =
+  | "invalid_spotify_link"
+  | "track_not_found"
+  | "tracks_fetch_failed";
+
 export interface TrackSearchResponse {
   tracks: TrackMetadata[];
   mode: "spotify" | "fallback";
   error?: string;
+  errorCode?: TrackSearchErrorCode;
 }
 
 export interface LyricsResult {
